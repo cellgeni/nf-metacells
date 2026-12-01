@@ -50,10 +50,12 @@ record Membership {
     membership: Path
 }
 
-// One aggregated metacell object; id = <sample>.<assay>.<method>. `assay` is the assay that was summed.
+// One aggregated metacell object; id = <sample>.<basis>.<method>.<assay>. `basis` is the assay the membership
+// was built on, `assay` the one whose counts it summed.
 record Metacells {
     id: String
     sample: String
+    basis: String
     assay: String
     method: String
     metacells: Path

@@ -106,6 +106,12 @@
           "type": "string",
           "description": "obs column used to report metacell purity (SEACells)."
         },
+        "aggregate_assays": {
+          "type": "string",
+          "default": "all",
+          "enum": ["all", "membership"],
+          "description": "Assays of a sample to sum over its membership: all of them (paired cells pooled consistently) or only the assay the membership was built on, for a sample whose assays are not the same cells."
+        },
         "aggregate_funcs": {
           "type": "string",
           "default": "sum",

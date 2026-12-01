@@ -48,6 +48,7 @@ Paths may be absolute or relative to the launch directory.
 | `--metacell_size` | `75` | Target cells per metacell (SEACells); `--seacells_n_metacells` sets the number instead |
 | `--constrain_by` | – | obs column to build metacells within (required by `hmetacells`) |
 | `--eval_labels` | – | obs column for metacell purity. Read by the evaluation step, which is not wired yet, so it only picks a column to carry onto the metacell object |
+| `--aggregate_assays` | `all` | Assays summed over a sample's membership: `all` of them (paired cells pooled consistently) or `membership` for the assay it was built on alone, for a sample whose assays are not the same cells |
 | `--aggregate_funcs` | `sum` | Aggregations of each metacell's counts (`sum`, `mean`, `count_nonzero`, `var`); the first becomes `X`, the rest layers |
 | `--aggregate_carry_obs` | `--constrain_by`, `--eval_labels` | obs columns carried onto the metacell object by majority vote |
 | `--embedding_key` | – | obsm key of an existing embedding to use instead of computing one |
@@ -70,8 +71,8 @@ Representation options (`normalize_target_sum`, `hvg_flavor`, `hvg_batch_key`, `
 
 Each method runs on one assay per sample (`--membership_assay`). The pipeline computes that assay's embedding one
 step per task (RNA: normalise, log1p, highly variable genes, PCA; ATAC: TF-IDF and LSI, or feature selection and a
-spectral embedding), each with a CPU and a GPU path; until the methods are rewritten (roadmap phase 5) they read the
-embedding from a copy of the input object.
+spectral embedding), each with a CPU and a GPU path, and the methods read it straight from the step output. The
+membership that comes back is summed over every assay of the sample, so paired cells are pooled consistently.
 
 ## Outputs
 
@@ -83,10 +84,11 @@ results/
 │   │                                   selectfeatures, spectral): one file per element and manifest.json
 │   ├── seacells/                       <sample>.<assay>.membership.csv (barcode,metacell),
 │   │                                   <sample>.<assay>.seacells.json (convergence, RSS, metacell sizes) and
-│   │                                   <sample>.<assay>.seacells.aggregate.h5ad (metacells x features)
-│   └── hmetacells/                     the same three files for the hierarchical method
+│   │                                   <sample>.<assay>.seacells.<summed>.aggregate.h5ad (metacells x features),
+│   │                                   one per assay of the sample
+│   └── hmetacells/                     the same files for the hierarchical method
 ├── memberships.csv                     one row per sample and method, with the membership table's path
-├── metacells.csv                       one row per sample and method, with the aggregated object's path
+├── metacells.csv                       one row per sample, method and assay, with the aggregated object's path
 ├── ingested.csv                        one row per AnnData written under ingest/
 ├── representations.csv                 one row per representation step output
 └── pipeline_info/                      run reports and software versions

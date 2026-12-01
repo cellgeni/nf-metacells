@@ -29,6 +29,7 @@ params {
     eval_labels: String?
 
     // Aggregation of each membership into a metacell object
+    aggregate_assays: String = 'all'
     aggregate_funcs: String = 'sum'
     aggregate_carry_obs: String?
 
@@ -100,7 +101,8 @@ workflow {
 
     run = METACELLS(
         samples, methods, params.membership_assay, params.cell_metadata, params.barcode_delimiter,
-        params.embedding_key, params.atac_embedding, params.rna_counts_key, params.atac_counts_key
+        params.embedding_key, params.atac_embedding, params.rna_counts_key, params.atac_counts_key,
+        params.aggregate_assays
     )
 
     publish:

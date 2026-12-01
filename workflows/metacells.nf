@@ -14,9 +14,9 @@ include { Sample; AssayState; StepOutput; Embedding; Membership; Metacells; Meth
  * object, then run each selected method on that embedding: PCA for RNA, LSI or spectral (--atac_embedding) for ATAC.
  *
  * Both methods are 2.0 modules: the embedding step output goes in and a `barcode,metacell` table comes out,
- * beside a JSON summary. Each membership is then summed into a metacell object by `scanpy/aggregate`. Methods
- * and aggregation both see only the membership assay; the sample's other assays follow in phase 5
- * (docs/architecture.md).
+ * beside a JSON summary. `scanpy/aggregate` then sums every assay of the sample over that one membership, so
+ * paired multiome cells are pooled consistently; `--aggregate_assays membership` keeps it to the assay the
+ * membership was built on.
  */
 workflow METACELLS {
     take:
@@ -29,6 +29,7 @@ workflow METACELLS {
     atac_embedding: String
     rna_counts_key: String
     atac_counts_key: String
+    aggregate_assays: String
 
     main:
     ingest = INGEST(samples, cell_metadata, barcode_delimiter)
@@ -72,14 +73,13 @@ workflow METACELLS {
         by: 'id'
     )
 
-    // One record per method run, carrying the base object its membership belongs to
+    // One record per method run; `assay` is the assay its membership was built on
     runs = seacells
         .map { r -> record(id: "${r.id}.seacells", sample: r.sample, assay: r.assay, method: 'seacells',
-                           adata: r.adata, membership: r.membership, summary: r.summary) }
+                           membership: r.membership, summary: r.summary) }
         .mix(
             hmetacells.map { r -> record(id: "${r.id}.hmetacells", sample: r.sample, assay: r.assay,
-                                         method: 'hmetacells', adata: r.adata, membership: r.membership,
-                                         summary: r.summary) }
+                                         method: 'hmetacells', membership: r.membership, summary: r.summary) }
         )
 
     memberships = runs.map { r -> record(id: r.id, sample: r.sample, assay: r.assay, method: r.method,
@@ -88,15 +88,23 @@ workflow METACELLS {
     extras = runs.map { r -> record(id: "${r.id}.summary", sample: r.sample, method: r.method,
                                     files: [r.summary]) }
 
-    // The metacell object: the counts of the assay the membership was built on, summed per metacell
-    metacells = runs.join(
+    // One metacell object per membership and assay of the sample, so paired cells are pooled consistently.
+    // `combine` has no record-keyed form -- its `by` takes tuple indices -- so the product is filtered on sample.
+    targets = runs.combine(ingest.states)
+        .filter { run, st -> run.sample == st.sample && (aggregate_assays == 'all' || st.assay == run.assay) }
+        .map { run, st -> record(id: "${run.id}.${st.assay}", sample: run.sample, basis: run.assay,
+                                 assay: st.assay, method: run.method, adata: st.adata,
+                                 membership: run.membership) }
+
+    metacells = targets.join(
         SCANPY_AGGREGATE(
-            runs.map { r -> record(id: r.id, adata: r.adata, membership: r.membership,
-                                   counts_key: r.assay == 'rna' ? rna_counts_key : atac_counts_key,
-                                   output_prefix: null) }
+            targets.map { t -> record(id: t.id, adata: t.adata, membership: t.membership,
+                                      counts_key: t.assay == 'rna' ? rna_counts_key : atac_counts_key,
+                                      output_prefix: null) }
         ),
         by: 'id'
-    ).map { r -> record(id: r.id, sample: r.sample, assay: r.assay, method: r.method, metacells: r.metacells) }
+    ).map { t -> record(id: t.id, sample: t.sample, basis: t.basis, assay: t.assay, method: t.method,
+                        metacells: t.metacells) }
 
     emit:
     states: Channel<AssayState> = ingest.states
