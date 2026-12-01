@@ -38,6 +38,10 @@ the renamed parameters.
   `--aggregate_funcs` picks the aggregations and `--aggregate_carry_obs` the obs columns carried over by majority
   vote, defaulting to `--constrain_by` and `--eval_labels`; columns an object does not have are skipped. Indexed
   in `metacells.csv`.
+- The final object of each assay: `cellgeni/anndata/assemble` writes `<sample>.<assay>.assemble.h5ad`, a copy of
+  the ingested object with that assay's step outputs written in and one obs column per method run of the sample,
+  since one membership labels the same cells in every assay. On by default; `--assemble false` turns it off.
+  Indexed in `assembled.csv`.
 - `scio.py`, the input/output helper of the step modules (raw directories, slim and attach objects), with tests in
   CI. CI runs the Python tests inside the CPU images and the module nf-tests with Docker.
 - Representation modules with CPU and GPU paths, tested against the v1 in-memory preprocessing (scanpy, muon,
@@ -90,8 +94,8 @@ the renamed parameters.
 - `bin/convert_to_h5ad.py`, `bin/attach_annotation.py`, `modules/utils` and `configs/` (now `conf/`).
 - SEACells no longer writes the metacell `.h5ad`, soft assignments, weights, the model pickle or QC plots:
   aggregation and evaluation become their own steps, and the membership table is the method's only contract.
-- The assemble bridge: `anndata/assemble` no longer runs between the representation steps and the methods. It
-  returns later in the redesign as the final object, with membership columns.
+- The assemble bridge: `anndata/assemble` no longer runs between the representation steps and the methods, which
+  read the step output directly. It runs once at the end instead, as each assay's final object.
 
 ## [0.1.0] - 2026-11-26
 

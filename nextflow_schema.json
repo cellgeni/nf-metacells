@@ -106,6 +106,11 @@
           "type": "string",
           "description": "obs column used to report metacell purity (SEACells)."
         },
+        "assemble": {
+          "type": "boolean",
+          "default": true,
+          "description": "Write the final object of each assay: a copy of it with its step outputs and the sample's membership columns."
+        },
         "aggregate_assays": {
           "type": "string",
           "default": "all",

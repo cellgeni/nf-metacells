@@ -61,6 +61,15 @@ record Metacells {
     metacells: Path
 }
 
+// The final object of one assay: the base object with its step outputs and a column per membership of the
+// sample; id = <sample>.<assay>
+record Assembled {
+    id: String
+    sample: String
+    assay: String
+    assembled: Path
+}
+
 // Files a method writes besides its membership table, published next to it
 record MethodFiles {
     id: String

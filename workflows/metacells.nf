@@ -6,7 +6,8 @@ include { REPRESENT_ATAC } from '../subworkflows/local/represent_atac'
 include { SEACELLS } from '../modules/cellgeni/seacells'
 include { HMETACELLS } from '../modules/cellgeni/hmetacells'
 include { SCANPY_AGGREGATE } from '../modules/cellgeni/scanpy/aggregate'
-include { Sample; AssayState; StepOutput; Embedding; Membership; Metacells; MethodFiles } from './types'
+include { ANNDATA_ASSEMBLE } from '../modules/cellgeni/anndata/assemble'
+include { Sample; AssayState; StepOutput; Embedding; Membership; Metacells; Assembled; MethodFiles } from './types'
 
 /*
  * Ingest every assay of each sample, compute the embedding of the sample's membership assay (the
@@ -16,7 +17,8 @@ include { Sample; AssayState; StepOutput; Embedding; Membership; Metacells; Meth
  * Both methods are 2.0 modules: the embedding step output goes in and a `barcode,metacell` table comes out,
  * beside a JSON summary. `scanpy/aggregate` then sums every assay of the sample over that one membership, so
  * paired multiome cells are pooled consistently; `--aggregate_assays membership` keeps it to the assay the
- * membership was built on.
+ * membership was built on. Each assay's own object is then assembled from its step outputs and the memberships
+ * of its sample, unless `--assemble false`.
  */
 workflow METACELLS {
     take:
@@ -30,6 +32,7 @@ workflow METACELLS {
     rna_counts_key: String
     atac_counts_key: String
     aggregate_assays: String
+    assemble: Boolean
 
     main:
     ingest = INGEST(samples, cell_metadata, barcode_delimiter)
@@ -106,6 +109,24 @@ workflow METACELLS {
     ).map { t -> record(id: t.id, sample: t.sample, basis: t.basis, assay: t.assay, method: t.method,
                         metacells: t.metacells) }
 
+    // The final object of an assay: its base object with that assay's step outputs written in and one obs column
+    // per method run of the sample, since one membership labels the same cells in every assay of it.
+    to_assemble = ingest.states.filter { _st -> assemble }
+        .combine(rna.steps.mix(atac.steps).collect())
+        .combine(memberships.collect())
+        .map { st, steps, found ->
+            def mine = found.findAll { m -> m.sample == st.sample }.toSorted { a, b -> a.method <=> b.method }
+            record(id: st.id, adata: st.adata,
+                   sources: steps.findAll { o -> o.sample == st.sample && o.assay == st.assay }
+                       .collect { o -> o.output }.toSorted(),
+                   obs_columns: mine.collect { m -> m.method },
+                   obs_tables: mine.collect { m -> m.membership },
+                   output_prefix: null)
+        }
+
+    assembled = ingest.states.join(ANNDATA_ASSEMBLE(to_assemble), by: 'id')
+        .map { st -> record(id: st.id, sample: st.sample, assay: st.assay, assembled: st.assembled) }
+
     emit:
     states: Channel<AssayState> = ingest.states
     written: Channel<AssayState> = ingest.written
@@ -113,6 +134,7 @@ workflow METACELLS {
     embeddings: Channel<Embedding> = embeddings
     memberships: Channel<Membership> = memberships
     metacells: Channel<Metacells> = metacells
+    assembled: Channel<Assembled> = assembled
     extras: Channel<MethodFiles> = extras
 }
 

@@ -51,6 +51,7 @@ Paths may be absolute or relative to the launch directory.
 | `--aggregate_assays` | `all` | Assays summed over a sample's membership: `all` of them (paired cells pooled consistently) or `membership` for the assay it was built on alone, for a sample whose assays are not the same cells |
 | `--aggregate_funcs` | `sum` | Aggregations of each metacell's counts (`sum`, `mean`, `count_nonzero`, `var`); the first becomes `X`, the rest layers |
 | `--aggregate_carry_obs` | `--constrain_by`, `--eval_labels` | obs columns carried onto the metacell object by majority vote |
+| `--assemble` | `true` | Write each assay's final object: a copy of it with its step outputs and one obs column per method |
 | `--embedding_key` | – | obsm key of an existing embedding to use instead of computing one |
 | `--atac_embedding` | `lsi` | ATAC embedding: `lsi` (TF-IDF + LSI, as muon) or `spectral` (snapATAC2) |
 | `--hvg_n_top_genes`, `--pca_n_comps`, `--lsi_n_comps`, `--spectral_n_comps` | 2000, 50, 50, 30 | Embedding sizes |
@@ -73,6 +74,8 @@ Each method runs on one assay per sample (`--membership_assay`). The pipeline co
 step per task (RNA: normalise, log1p, highly variable genes, PCA; ATAC: TF-IDF and LSI, or feature selection and a
 spectral embedding), each with a CPU and a GPU path, and the methods read it straight from the step output. The
 membership that comes back is summed over every assay of the sample, so paired cells are pooled consistently.
+Each assay also gets a final object of its own: a copy of the ingested object with that assay's step outputs
+written in and one obs column per method run of the sample. `--assemble false` turns that off.
 
 ## Outputs
 
@@ -86,7 +89,10 @@ results/
 │   │                                   <sample>.<assay>.seacells.json (convergence, RSS, metacell sizes) and
 │   │                                   <sample>.<assay>.seacells.<summed>.aggregate.h5ad (metacells x features),
 │   │                                   one per assay of the sample
-│   └── hmetacells/                     the same files for the hierarchical method
+│   ├── hmetacells/                     the same files for the hierarchical method
+│   └── <sample>.<assay>.assemble.h5ad  the final object: the ingested object with its step outputs written in
+│                                       and one obs column per method run of the sample
+├── assembled.csv                       one row per sample and assay, with the final object's path
 ├── memberships.csv                     one row per sample and method, with the membership table's path
 ├── metacells.csv                       one row per sample, method and assay, with the aggregated object's path
 ├── ingested.csv                        one row per AnnData written under ingest/

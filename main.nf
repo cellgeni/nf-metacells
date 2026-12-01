@@ -7,7 +7,7 @@ nextflow.enable.types = true
 
 include { paramsHelp; paramsSummaryLog; samplesheetToList; validateParameters } from 'plugin/nf-schema'
 include { METACELLS } from './workflows/metacells'
-include { AssayState; Membership; Metacells; MethodFiles; StepOutput } from './workflows/types'
+include { Assembled; AssayState; Membership; Metacells; MethodFiles; StepOutput } from './workflows/types'
 
 // Documented in nextflow_schema.json. Parameters that only configuration uses (`outdir`, `publish_mode` and the
 // GPU settings) are declared in nextflow.config.
@@ -32,6 +32,9 @@ params {
     aggregate_assays: String = 'all'
     aggregate_funcs: String = 'sum'
     aggregate_carry_obs: String?
+
+    // The final object of each assay: its step outputs and the sample's memberships, in a copy of the object
+    assemble: Boolean = true
 
     // Representation of the membership assay (skipped when embedding_key names an obsm key of the input)
     embedding_key: String?
@@ -102,7 +105,7 @@ workflow {
     run = METACELLS(
         samples, methods, params.membership_assay, params.cell_metadata, params.barcode_delimiter,
         params.embedding_key, params.atac_embedding, params.rna_counts_key, params.atac_counts_key,
-        params.aggregate_assays
+        params.aggregate_assays, params.assemble
     )
 
     publish:
@@ -110,6 +113,7 @@ workflow {
     representations = run.representations
     memberships = run.memberships
     metacells = run.metacells
+    assembled = run.assembled
     method_files = run.extras
     versions = channel.topic('versions').unique()
 }
@@ -140,6 +144,13 @@ output {
         path { m -> "${m.sample}/${m.method}" }
         index {
             path 'metacells.csv'
+            header true
+        }
+    }
+    assembled: Channel<Assembled> {
+        path { a -> a.sample }
+        index {
+            path 'assembled.csv'
             header true
         }
     }

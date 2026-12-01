@@ -138,6 +138,6 @@ Labels have two roles: `--constrain_by` (build metacells within groups) and `--e
 | 2 | Typed pipeline skeleton, nf-schema, output block | done: the v1 SEACells/hmetacells modules still preprocess internally |
 | 3 | Containers, GPU plumbing, shared I/O helper | done: CPU images from Seqera Containers (Wave), CUDA images on quay.io |
 | 4 | Representation modules (CPU + GPU) | done: the v1 methods read the computed embedding until phase 5; CPU/GPU parity within thresholds on an H100, and the timings above set `--gpu_steps auto` |
-| 5 | SEACells/hmetacells 2.0, aggregate, evaluate, assemble | in progress: both methods are 2.0 and read the embedding step output, so the assemble bridge is gone, and `scanpy/aggregate` sums each membership over every assay of the sample; evaluate and the final assembly remain |
+| 5 | SEACells/hmetacells 2.0, aggregate, evaluate, assemble | in progress: both methods are 2.0 and read the embedding step output, so the assemble bridge is gone, and `scanpy/aggregate` sums each membership over every assay of the sample and `anndata/assemble` writes each assay's final object; evaluate remains |
 | 6 | Registry publishing, docs, first calendar release | – |
 | 7 | New methods: k-means, MetaQ, SuperCell, MC2, mcRigor, EpiCarousel, LSMetacell | – |
