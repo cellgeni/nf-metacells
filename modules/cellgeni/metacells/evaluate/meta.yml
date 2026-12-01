@@ -43,7 +43,7 @@ input:
       pattern: "*.csv"
     - name: embedding
       type: file
-      description: Optional step output holding the embedding (default: the base object).
+      description: "Optional step output holding the embedding (default: the base object)."
       pattern: "*.{raw,h5ad,zarr}"
     - name: embedding_key
       type: string
