@@ -1,0 +1,79 @@
+$schema: https://raw.githubusercontent.com/nextflow-io/schemas/refs/heads/main/module/v1/schema.json
+name: cellgeni/metacells/evaluate
+version: 1.0.0
+kind: Process
+description: >
+  Metrics of one metacell partition: a row per metacell and a summary of the run. The membership table is the
+  method's barcode,metacell contract, so the same module evaluates any method's partition, and everything is
+  measured in the embedding the method ran on: compactness as a fraction of the embedding's own variance,
+  separation between metacell centroids, and the purity of an obs column.
+keywords:
+  - metacells
+  - single-cell
+  - quality control
+license: MIT
+authors:
+  - "@claptar"
+maintainers:
+  - "@claptar"
+requires:
+  nextflow: ">=26.10.6"
+tools:
+  - scikit-learn:
+      description: Nearest neighbours between the metacell centroids.
+      homepage: https://scikit-learn.org
+      license:
+        - BSD-3-Clause
+  - anndata:
+      description: Reads the base object and the embedding step output.
+      homepage: https://anndata.readthedocs.io
+      license:
+        - BSD-3-Clause
+input:
+  - - name: id
+      type: string
+      description: Item id; default output prefix.
+    - name: adata
+      type: file
+      description: Base AnnData object, staged under input/; supplies the barcodes, the labels and the embedding.
+      pattern: "*.{h5ad,zarr}"
+    - name: membership
+      type: file
+      description: "The method's membership table: barcode,metacell (an empty metacell means unassigned)."
+      pattern: "*.csv"
+    - name: embedding
+      type: file
+      description: Optional step output holding the embedding (default: the base object).
+      pattern: "*.{raw,h5ad,zarr}"
+    - name: embedding_key
+      type: string
+      description: "Optional element key of the embedding (default obsm/X_pca)."
+    - name: output_prefix
+      type: string
+      description: Optional output prefix (default id).
+output:
+  - - name: id
+      type: string
+      description: Item id.
+    - name: metrics
+      type: file
+      description: >
+        `<prefix>.evaluate.csv`: a row per metacell with its cell count, compactness, separation and, when
+        --labels is given, its majority label and purity.
+      pattern: "*.evaluate.csv"
+    - name: summary
+      type: file
+      description: >
+        `<prefix>.evaluate.json`: cell and metacell counts, coverage, metacell sizes, the median of each metric,
+        the embedding it was measured in and tool versions.
+      pattern: "*.evaluate.json"
+topics:
+  - - name: process
+      type: string
+      description: versions topic, the process name.
+    - name: tool
+      type: string
+      description: versions topic, `scikit-learn`.
+    - name: version
+      type: string
+      description: versions topic, the tool version.

@@ -1,0 +1,81 @@
+nextflow_process {
+
+    name "Test Process METACELLS_EVALUATE"
+    script "../main.nf"
+    process "METACELLS_EVALUATE"
+
+    tag "modules"
+    tag "metacells/evaluate"
+
+    test("metrics of a hierarchical partition") {
+        config "./evaluate.config"
+        setup {
+            run("SCANPY_PCA") {
+                script "../../../scanpy/pca/main.nf"
+                process {
+                    """
+                    input[0] = record(id: 'S1.rna', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
+                                      matrix: null, mask: null, output_prefix: null)
+                    """
+                }
+            }
+            run("HMETACELLS") {
+                script "../../../hmetacells/main.nf"
+                process {
+                    """
+                    input[0] = SCANPY_PCA.out.map { r ->
+                        record(id: r.id, adata: file("${projectDir}/tests/data/rna.h5ad"), embedding: r.pca,
+                               embedding_key: 'obsm/X_pca', output_prefix: null)
+                    }
+                    """
+                }
+            }
+        }
+        when {
+            process {
+                """
+                input[0] = SCANPY_PCA.out.join(HMETACELLS.out, by: 'id').map { r ->
+                    record(id: r.id, adata: file("${projectDir}/tests/data/rna.h5ad"), membership: r.membership,
+                           embedding: r.pca, embedding_key: 'obsm/X_pca', output_prefix: null)
+                }
+                """
+            }
+        }
+        then {
+            def out = process.out[0][0]
+            def rows = file(out.metrics).readLines()
+            def summary = new groovy.json.JsonSlurper().parseText(file(out.summary).text)
+            assertAll(
+                { assert process.success },
+                { assert file(out.metrics).name == 'S1.rna.evaluate.csv' },
+                // one row per metacell, with the label columns the --labels option adds
+                { assert rows[0] == 'metacell,n_cells,compactness,separation,label,purity' },
+                { assert rows.size() == summary.n_metacells + 1 },
+                // every cell of the test data is assigned, and the metrics are in range
+                { assert summary.coverage == 1.0 },
+                { assert summary.n_cells == 400 && summary.n_assigned == 400 },
+                { assert summary.median.compactness > 0 && summary.median.compactness < 1 },
+                { assert summary.median.separation > 0 },
+                { assert summary.median.purity > 0 && summary.median.purity <= 1 },
+                { assert summary.labels == 'celltype' }
+            )
+        }
+    }
+
+    test("stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = record(id: 'S1.rna', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
+                                  membership: file("${projectDir}/tests/data/rna.h5ad"), embedding: null,
+                                  embedding_key: null, output_prefix: null)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert file(process.out[0][0].metrics).name == 'S1.rna.evaluate.csv'
+        }
+    }
+}
