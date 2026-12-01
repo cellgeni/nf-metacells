@@ -33,7 +33,8 @@ SCANPY_AGGREGATE(channel.of(record(id: 'S1.rna.seacells', adata: file('S1_rna.h5
 ## Options
 
 - `ext.args`: `--funcs` (default `sum`; also `mean`, `count_nonzero`, `var`, comma-separated) and `--carry-obs
-  <columns>` (comma-separated obs columns, carried over by majority vote).
+  <columns>` (comma-separated obs columns, carried over by majority vote; columns the object does not have are
+  skipped).
 - `ext.adata_format`: `h5ad` (default) or `zarr`.
 - GPU: give the task an accelerator (`accelerator = 1`; on LSF also request the GPU, e.g. with clusterOptions).
   The GPU path needs an A100 or H100 (CUDA 12). A sparse group-sum is quick on either device, so this step is
@@ -41,6 +42,10 @@ SCANPY_AGGREGATE(channel.of(record(id: 'S1.rna.seacells', adata: file('S1_rna.h5
 
 ## Behaviour worth knowing
 
+- **Any object whose cells the table names can be summed.** A membership built on one assay pools the same
+  cells in the sample's other assays: point `adata` at each in turn. Each object keeps its own features and its
+  own obs annotation, and `--carry-obs` columns an object does not have are skipped (`uns` lists them), so one
+  setting serves every assay.
 - **Unassigned cells are left out.** A cell with an empty `metacell`, or one the table does not mention at all,
   takes no part in any metacell. `uns` records how many there were.
 - **It writes a new object, not a step output.** Its cells are metacells, so there is no raw mode, nothing is

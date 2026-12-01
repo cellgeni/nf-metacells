@@ -5,8 +5,9 @@ Sums a metacell's cells with scanpy's `get.aggregate` on CPU and rapids-singlece
 mean, count_nonzero or var as well, the first of them becoming X and the rest layers. The membership table is the
 method's contract (`barcode,metacell`, an empty metacell meaning unassigned): its barcodes are matched to the
 object's obs names, cells that are unassigned or absent from it are left out, and the new obs holds the number of
-cells behind each metacell and the majority value of every --carry-obs column. This writes a new object with its
-own cells, so unlike a representation step it has no raw mode and attaches nothing to the input.
+cells behind each metacell and the majority value of every --carry-obs column the object has: one such setting
+serves every assay of a sample, so columns this object lacks are skipped. This writes a new object with its own
+cells, so unlike a representation step it has no raw mode and attaches nothing to the input.
 """
 
 import argparse
@@ -55,6 +56,12 @@ def main(argv: list[str] | None = None) -> int:
     if not keep.any():
         raise SystemExit(f"{args.membership}: none of its barcodes are cells of {args.adata}")
 
+    # The same --carry-obs serves every assay of a sample, so columns this object lacks are skipped, not fatal
+    absent = [column for column in carry if not reader.has(f"obs/{column}")]
+    if absent:
+        scio.log.warning("%s has no obs column %s: not carried over", args.adata, ", ".join(absent))
+        carry = [column for column in carry if column not in absent]
+
     counts = reader.read(args.counts_key)
     if sp.issparse(counts) and counts.format != "csr":
         counts = counts.tocsr()  # both the row subset below and the group sums want CSR
@@ -98,7 +105,8 @@ def main(argv: list[str] | None = None) -> int:
     # One JSON string per step, as the slim and attach writers store their manifests
     metacells.uns[scio.UNS_KEY] = {
         STEP: json.dumps({
-            "params": {"counts_key": args.counts_key, "funcs": funcs, "carry_obs": carry, "gpu": args.gpu,
+            "params": {"counts_key": args.counts_key, "funcs": funcs, "carry_obs": carry,
+                       "carry_obs_absent": absent, "gpu": args.gpu, "adata": Path(args.adata).name,
                        "membership": Path(args.membership).name},
             "n_cells": int(keep.sum()),
             "n_unassigned": int((~keep).sum()),

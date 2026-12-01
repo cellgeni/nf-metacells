@@ -1,12 +1,13 @@
 $schema: https://raw.githubusercontent.com/nextflow-io/schemas/refs/heads/main/module/v1/schema.json
 name: cellgeni/scanpy/aggregate
-version: 1.0.0
+version: 1.1.0
 kind: Process
 description: >
   Aggregate the cells of each metacell into one object (metacells x features), summed with scanpy's get.aggregate
   on CPU and with rapids-singlecell when the task has an accelerator. The membership table is the method's
-  barcode,metacell contract, so the same module aggregates any method's output; unassigned cells are left out and
-  obs keeps each metacell's cell count.
+  barcode,metacell contract, so the same module aggregates any method's output, and any object whose cells it
+  names -- a membership from one assay pools the same cells in the sample's other assays. Unassigned cells are
+  left out and obs keeps each metacell's cell count.
 keywords:
   - metacells
   - single-cell

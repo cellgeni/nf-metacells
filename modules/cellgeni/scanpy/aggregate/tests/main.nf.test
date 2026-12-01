@@ -61,6 +61,57 @@ nextflow_process {
         }
     }
 
+    test("the same membership summed over the sample's other assay") {
+        config "./aggregate_paired.config"
+        setup {
+            run("SCANPY_PCA") {
+                script "../../pca/main.nf"
+                process {
+                    """
+                    input[0] = record(id: 'S1.rna', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
+                                      matrix: null, mask: null, output_prefix: null)
+                    """
+                }
+            }
+            run("HMETACELLS") {
+                script "../../../hmetacells/main.nf"
+                process {
+                    """
+                    input[0] = SCANPY_PCA.out.map { r ->
+                        record(id: r.id, adata: file("${projectDir}/tests/data/rna.h5ad"), embedding: r.pca,
+                               embedding_key: 'obsm/X_pca', output_prefix: null)
+                    }
+                    """
+                }
+            }
+        }
+        when {
+            process {
+                """
+                input[0] = HMETACELLS.out.map { r ->
+                    record(id: r.id + '.hmetacells.atac',
+                           adata: file("${projectDir}/tests/data/atac.h5ad", checkIfExists: true),
+                           membership: r.membership, counts_key: null, output_prefix: null)
+                }
+                """
+            }
+        }
+        then {
+            def out = file(process.out[0][0].metacells)
+            assertAll(
+                { assert process.success },
+                { assert out.name == 'S1.rna.hmetacells.atac.aggregate.zarr' },
+                // the metacells come from the RNA membership, the features from the ATAC object, which has
+                // peaks and no gene_ids: the same cells, pooled in the other assay
+                { assert file("${out}/obs/n_cells").isDirectory() },
+                { assert !file("${out}/var/gene_ids").exists() },
+                // celltype is in both objects; batch is in the RNA one only, so it is skipped, not an error
+                { assert file("${out}/obs/celltype").exists() },
+                { assert !file("${out}/obs/batch").exists() }
+            )
+        }
+    }
+
     test("stub") {
         options "-stub"
         when {

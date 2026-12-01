@@ -6,7 +6,8 @@ nextflow.enable.types = true
  * membership table is the method's `barcode,metacell` contract; cells that are unassigned or absent from it are
  * left out, and obs holds each metacell's cell count. The counts come from counts_key of the base object
  * (X, layers/<name> or raw/X; default X).
- * ext.args: --funcs (default sum; also mean, count_nonzero, var), --carry-obs <columns> (majority vote).
+ * ext.args: --funcs (default sum; also mean, count_nonzero, var), --carry-obs <columns> (majority vote; columns
+ * the object does not have are skipped, so one setting serves every assay of a sample).
  * Output format: ext.adata_format, h5ad (default) or zarr.
  */
 process SCANPY_AGGREGATE {
