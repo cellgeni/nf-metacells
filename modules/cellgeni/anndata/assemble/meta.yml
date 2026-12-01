@@ -1,10 +1,12 @@
 $schema: https://raw.githubusercontent.com/nextflow-io/schemas/refs/heads/main/module/v1/schema.json
 name: cellgeni/anndata/assemble
-version: 1.0.0
+version: 1.1.0
 kind: Process
 description: >
   Assembles a base AnnData object and step outputs (raw directories, slim or full objects) into one object: a copy of
-  the base with every element of the step outputs written into it, and their manifests in uns['nf_metacells'].
+  the base with every element of the step outputs written into it, and their manifests in uns['nf_metacells']. One
+  obs column can be written per table of barcodes, which is how a method's membership becomes a column of the
+  object.
 keywords:
   - anndata
   - h5ad
@@ -35,6 +37,15 @@ input:
       type: file
       description: "Step outputs to add, in order (later ones win); may be empty."
       pattern: "*.{raw,h5ad,zarr}"
+    - name: obs_columns
+      type: string
+      description: Optional names of the obs columns to write from obs_tables, in the same order.
+    - name: obs_tables
+      type: file
+      description: >
+        Optional csv per obs column: its first column the barcode and its second the value, such as a method's
+        barcode,metacell membership table. Cells a table does not name are left empty.
+      pattern: "*.csv"
     - name: output_prefix
       type: string
       description: Optional output prefix (default id).

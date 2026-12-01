@@ -6,6 +6,7 @@ from pathlib import Path
 
 import anndata as ad
 import numpy as np
+import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,6 +45,25 @@ def test_assemble_raw_and_slim_outputs(workdir, adata_format):
     assert adata.var["highly_variable"].sum() == 300 and "variances_norm" in adata.var
     np.testing.assert_allclose(adata.obsm["X_pca"], scio.Reader(DATA, ["S1.pca.raw"]).read("obsm/X_pca"))
     assert set(adata.uns["nf_metacells"]) == {"hvg", "pca", "assemble"}
+
+
+def test_add_obs_writes_a_column_matched_by_barcode(workdir):
+    base = ad.read_h5ad(DATA)
+    names = np.asarray(base.obs_names)
+    # A membership of 300 of the 400 cells, in shuffled order, so position cannot pass for alignment
+    order = np.random.default_rng(0).permutation(base.n_obs)[:300]
+    labels = [f"mc{i % 5}" for i in order]
+    pd.DataFrame({"barcode": names[order], "metacell": labels}).to_csv("m.csv", index=False)
+
+    run("anndata", "assemble", "--adata", DATA, "--prefix", "S1", "--add-obs", "hmetacells=m.csv")
+
+    column = ad.read_h5ad("S1.assemble.h5ad").obs["hmetacells"]
+    assert isinstance(column.dtype, pd.CategoricalDtype)
+    expected = pd.Series("", index=names, dtype=object)
+    expected.loc[names[order]] = labels
+    assert list(column.astype(str)) == list(expected)
+    # the cells the table does not name are left empty, as unassigned cells are
+    assert (column.astype(str) == "").sum() == base.n_obs - 300
 
 
 def test_assemble_without_sources_copies_the_base(workdir):

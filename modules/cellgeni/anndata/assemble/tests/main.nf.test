@@ -40,6 +40,54 @@ nextflow_process {
         }
     }
 
+    test("a step output and a membership column") {
+        config "./assemble.config"
+        setup {
+            run("SCANPY_PCA") {
+                script "../../../scanpy/pca/main.nf"
+                process {
+                    """
+                    input[0] = record(id: 'S1.rna', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
+                                      matrix: null, mask: null, output_prefix: null)
+                    """
+                }
+            }
+            run("HMETACELLS") {
+                script "../../../hmetacells/main.nf"
+                process {
+                    """
+                    input[0] = SCANPY_PCA.out.map { r ->
+                        record(id: r.id, adata: file("${projectDir}/tests/data/rna.h5ad"), embedding: r.pca,
+                               embedding_key: 'obsm/X_pca', output_prefix: null)
+                    }
+                    """
+                }
+            }
+        }
+        when {
+            process {
+                """
+                input[0] = SCANPY_PCA.out.join(HMETACELLS.out, by: 'id').map { r ->
+                    record(id: r.id, adata: file("${projectDir}/tests/data/rna.h5ad"), sources: [r.pca],
+                           obs_columns: ['hmetacells'], obs_tables: [r.membership], output_prefix: null)
+                }
+                """
+            }
+        }
+        then {
+            def out = process.out[0][0]
+            assertAll(
+                { assert process.success },
+                { assert file(out.assembled).name == 'S1.rna.assemble.zarr' },
+                // the base object, the step output and the membership, in one object
+                { assert file("${out.assembled}/X").isDirectory() },
+                { assert file("${out.assembled}/obsm/X_pca").isDirectory() },
+                { assert file("${out.assembled}/obs/celltype").exists() },
+                { assert file("${out.assembled}/obs/hmetacells").exists() }
+            )
+        }
+    }
+
     test("stub") {
         options "-stub"
         when {
