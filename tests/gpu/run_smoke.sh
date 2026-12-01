@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # GPU checks on the Sanger farm: one LSF job per GPU model runs, with Singularity and --nv,
 #   smoke_rapids.py and smoke_seacells.py   the GPU images work on the farm driver
-#   parity_rna.py and parity_atac.py        the step scripts' GPU paths match their CPU paths
+#   parity_rna.py and parity_atac.py        the representation step scripts' GPU paths match their CPU paths
+#   parity_methods.py                       the method step scripts' GPU paths match their CPU paths
 # Run after changing a GPU image or a step script's GPU path. Each check prints one SMOKE_REPORT JSON line.
 #
 #   tests/gpu/run_smoke.sh [gmodel ...]     default: NVIDIAA100_SXM4_80GB NVIDIAH10080GBHBM3
@@ -33,6 +34,8 @@ checks=(
     "$run $seacells python tests/gpu/smoke_seacells.py"
     "$run $rapids python tests/gpu/parity_rna.py"
     "$run $snapatac2 python tests/gpu/parity_atac.py prepare $atac && $run $rapids python tests/gpu/parity_atac.py compare $atac"
+    "$run $seacells python tests/gpu/parity_methods.py seacells"
+    "$run $rapids python tests/gpu/parity_methods.py hmetacells"
 )
 
 for model in ${models[@]}; do
