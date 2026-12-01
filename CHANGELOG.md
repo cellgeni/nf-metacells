@@ -31,6 +31,10 @@ the renamed parameters.
   environment files with pip packages for the CPU stacks (scanpy 1.12.6; snapATAC2 2.10.0), and Dockerfiles and
   lock files for the quay.io images rapids-singlecell 0.18.1 (CUDA 12) and SEACells a1173c8 (CPU and GPU); GPU
   smoke tests for the farm (`tests/gpu/`).
+- `cellgeni/scanpy/aggregate`: sums the cells of each metacell into a `metacells x features` object
+  (`<sample>.<assay>.<method>.aggregate.h5ad`), on CPU with `sc.get.aggregate` and on GPU with
+  rapids-singlecell. `--aggregate_funcs` picks the aggregations and `--aggregate_carry_obs` the obs columns
+  carried over by majority vote, defaulting to `--constrain_by` and `--eval_labels`. Indexed in `metacells.csv`.
 - `scio.py`, the input/output helper of the step modules (raw directories, slim and attach objects), with tests in
   CI. CI runs the Python tests inside the CPU images and the module nf-tests with Docker.
 - Representation modules with CPU and GPU paths, tested against the v1 in-memory preprocessing (scanpy, muon,

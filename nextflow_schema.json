@@ -105,6 +105,16 @@
         "eval_labels": {
           "type": "string",
           "description": "obs column used to report metacell purity (SEACells)."
+        },
+        "aggregate_funcs": {
+          "type": "string",
+          "default": "sum",
+          "pattern": "^(sum|mean|count_nonzero|var)(,(sum|mean|count_nonzero|var))*$",
+          "description": "Aggregations of each metacell's counts, comma-separated; the first becomes X and the rest layers."
+        },
+        "aggregate_carry_obs": {
+          "type": "string",
+          "description": "obs columns carried onto the metacell object by majority vote (default: --constrain_by and --eval_labels)."
         }
       }
     },

@@ -1,0 +1,71 @@
+$schema: https://raw.githubusercontent.com/nextflow-io/schemas/refs/heads/main/module/v1/schema.json
+name: cellgeni/scanpy/aggregate
+version: 1.0.0
+kind: Process
+description: >
+  Aggregate the cells of each metacell into one object (metacells x features), summed with scanpy's get.aggregate
+  on CPU and with rapids-singlecell when the task has an accelerator. The membership table is the method's
+  barcode,metacell contract, so the same module aggregates any method's output; unassigned cells are left out and
+  obs keeps each metacell's cell count.
+keywords:
+  - metacells
+  - single-cell
+  - aggregation
+  - gpu
+license: MIT
+authors:
+  - "@claptar"
+maintainers:
+  - "@claptar"
+requires:
+  nextflow: ">=26.10.6"
+tools:
+  - scanpy:
+      description: Single-cell analysis in Python; sums the groups on CPU.
+      homepage: https://scanpy.readthedocs.io
+      license:
+        - BSD-3-Clause
+  - rapids-singlecell:
+      description: GPU single-cell analysis; sums the groups on the device.
+      homepage: https://rapids-singlecell.readthedocs.io
+      license:
+        - MIT
+input:
+  - - name: id
+      type: string
+      description: Item id; default output prefix.
+    - name: adata
+      type: file
+      description: Base AnnData object, staged under input/; supplies the counts, barcodes and features.
+      pattern: "*.{h5ad,zarr}"
+    - name: membership
+      type: file
+      description: "The method's membership table: barcode,metacell (an empty metacell means unassigned)."
+      pattern: "*.csv"
+    - name: counts_key
+      type: string
+      description: "Optional element to aggregate: X, layers/<name> or raw/X (default X)."
+    - name: output_prefix
+      type: string
+      description: Optional output prefix (default id).
+output:
+  - - name: id
+      type: string
+      description: Item id.
+    - name: metacells
+      type: file
+      description: >
+        `<prefix>.aggregate.<h5ad|zarr>`: metacells x features, X holding the first --funcs aggregation and the
+        rest as layers, obs holding n_cells and the carried columns, and uns['nf_metacells']['aggregate'] the
+        parameters, cell counts and tool versions.
+      pattern: "*.aggregate.*"
+topics:
+  - - name: process
+      type: string
+      description: versions topic, the process name.
+    - name: tool
+      type: string
+      description: versions topic, `scanpy` or `rapids-singlecell`.
+    - name: version
+      type: string
+      description: versions topic, the tool version.

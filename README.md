@@ -47,7 +47,9 @@ Paths may be absolute or relative to the launch directory.
 | `--membership_assay` | `rna` | Assay that drives membership in samples with both RNA and ATAC |
 | `--metacell_size` | `75` | Target cells per metacell (SEACells); `--seacells_n_metacells` sets the number instead |
 | `--constrain_by` | – | obs column to build metacells within (required by `hmetacells`) |
-| `--eval_labels` | – | obs column for metacell purity. Read by the evaluation step, which is not wired yet, so it currently has no effect |
+| `--eval_labels` | – | obs column for metacell purity. Read by the evaluation step, which is not wired yet, so it only picks a column to carry onto the metacell object |
+| `--aggregate_funcs` | `sum` | Aggregations of each metacell's counts (`sum`, `mean`, `count_nonzero`, `var`); the first becomes `X`, the rest layers |
+| `--aggregate_carry_obs` | `--constrain_by`, `--eval_labels` | obs columns carried onto the metacell object by majority vote |
 | `--embedding_key` | – | obsm key of an existing embedding to use instead of computing one |
 | `--atac_embedding` | `lsi` | ATAC embedding: `lsi` (TF-IDF + LSI, as muon) or `spectral` (snapATAC2) |
 | `--hvg_n_top_genes`, `--pca_n_comps`, `--lsi_n_comps`, `--spectral_n_comps` | 2000, 50, 50, 30 | Embedding sizes |
@@ -79,10 +81,12 @@ results/
 │   ├── ingest/<sample>.<assay>.h5ad    AnnData the pipeline wrote (converted from 10x and/or with metadata attached)
 │   ├── <assay>/<sample>.<assay>.<step>.raw   representation steps (normalizetotal, log1p, hvg, pca, tfidf, lsi,
 │   │                                   selectfeatures, spectral): one file per element and manifest.json
-│   ├── seacells/                       <sample>.<assay>.membership.csv (barcode,metacell) and
-│   │                                   <sample>.<assay>.seacells.json (convergence, RSS, metacell sizes)
-│   └── hmetacells/                     <sample>.<assay>.membership.csv and <sample>.<assay>.hmetacells.json
+│   ├── seacells/                       <sample>.<assay>.membership.csv (barcode,metacell),
+│   │                                   <sample>.<assay>.seacells.json (convergence, RSS, metacell sizes) and
+│   │                                   <sample>.<assay>.seacells.aggregate.h5ad (metacells x features)
+│   └── hmetacells/                     the same three files for the hierarchical method
 ├── memberships.csv                     one row per sample and method, with the membership table's path
+├── metacells.csv                       one row per sample and method, with the aggregated object's path
 ├── ingested.csv                        one row per AnnData written under ingest/
 ├── representations.csv                 one row per representation step output
 └── pipeline_info/                      run reports and software versions

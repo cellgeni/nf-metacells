@@ -1,0 +1,80 @@
+nextflow_process {
+
+    name "Test Process SCANPY_AGGREGATE"
+    script "../main.nf"
+    process "SCANPY_AGGREGATE"
+
+    tag "modules"
+    tag "scanpy/aggregate"
+
+    test("metacells summed from a hierarchical membership") {
+        config "./aggregate.config"
+        setup {
+            run("SCANPY_PCA") {
+                script "../../pca/main.nf"
+                process {
+                    """
+                    input[0] = record(id: 'S1.rna', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
+                                      matrix: null, mask: null, output_prefix: null)
+                    """
+                }
+            }
+            run("HMETACELLS") {
+                script "../../../hmetacells/main.nf"
+                process {
+                    """
+                    input[0] = SCANPY_PCA.out.map { r ->
+                        record(id: r.id, adata: file("${projectDir}/tests/data/rna.h5ad"), embedding: r.pca,
+                               embedding_key: 'obsm/X_pca', output_prefix: null)
+                    }
+                    """
+                }
+            }
+        }
+        when {
+            process {
+                """
+                input[0] = HMETACELLS.out.map { r ->
+                    record(id: r.id, adata: file("${projectDir}/tests/data/rna.h5ad"), membership: r.membership,
+                           counts_key: null, output_prefix: null)
+                }
+                """
+            }
+        }
+        then {
+            def out = file(process.out[0][0].metacells)
+            assertAll(
+                { assert process.success },
+                { assert out.name == 'S1.rna.aggregate.zarr' },
+                // X is the first --funcs aggregation, the rest are layers
+                { assert file("${out}/X").isDirectory() },
+                { assert file("${out}/layers/mean").isDirectory() },
+                { assert !file("${out}/layers/sum").exists() },
+                // obs carries the cell count and the majority celltype, var the genes of the input
+                { assert file("${out}/obs/n_cells").isDirectory() },
+                { assert file("${out}/obs/celltype").exists() },
+                { assert file("${out}/var").isDirectory() },
+                // the features are unchanged, so the base object's var annotation comes along
+                { assert file("${out}/var/gene_ids").exists() },
+                { assert file("${out}/uns/nf_metacells").isDirectory() }
+            )
+        }
+    }
+
+    test("stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = record(id: 'S1.rna', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
+                                  membership: file("${projectDir}/tests/data/rna.h5ad"), counts_key: null,
+                                  output_prefix: null)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert file(process.out[0][0].metacells).name == 'S1.rna.aggregate.h5ad'
+        }
+    }
+}

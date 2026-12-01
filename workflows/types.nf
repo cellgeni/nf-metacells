@@ -50,6 +50,15 @@ record Membership {
     membership: Path
 }
 
+// One aggregated metacell object; id = <sample>.<assay>.<method>. `assay` is the assay that was summed.
+record Metacells {
+    id: String
+    sample: String
+    assay: String
+    method: String
+    metacells: Path
+}
+
 // Files a method writes besides its membership table, published next to it
 record MethodFiles {
     id: String
