@@ -7,7 +7,9 @@ include { SEACELLS } from '../modules/cellgeni/seacells'
 include { HMETACELLS } from '../modules/cellgeni/hmetacells'
 include { SCANPY_AGGREGATE } from '../modules/cellgeni/scanpy/aggregate'
 include { ANNDATA_ASSEMBLE } from '../modules/cellgeni/anndata/assemble'
-include { Sample; AssayState; StepOutput; Embedding; Membership; Metacells; Assembled; MethodFiles } from './types'
+include { METACELLS_EVALUATE } from '../modules/cellgeni/metacells/evaluate'
+include { Sample; AssayState; StepOutput; Embedding; Membership; Metrics; Metacells; Assembled;
+          MethodFiles } from './types'
 
 /*
  * Ingest every assay of each sample, compute the embedding of the sample's membership assay (the
@@ -76,20 +78,38 @@ workflow METACELLS {
         by: 'id'
     )
 
-    // One record per method run; `assay` is the assay its membership was built on
+    // One record per method run: `assay` is the assay its membership was built on, and the embedding it ran on
+    // comes with it, since that is the space its partition is judged in
     runs = seacells
         .map { r -> record(id: "${r.id}.seacells", sample: r.sample, assay: r.assay, method: 'seacells',
-                           membership: r.membership, summary: r.summary) }
+                           adata: r.adata, embedding: r.embedding, key: r.key, membership: r.membership,
+                           summary: r.summary) }
         .mix(
             hmetacells.map { r -> record(id: "${r.id}.hmetacells", sample: r.sample, assay: r.assay,
-                                         method: 'hmetacells', membership: r.membership, summary: r.summary) }
+                                         method: 'hmetacells', adata: r.adata, embedding: r.embedding, key: r.key,
+                                         membership: r.membership, summary: r.summary) }
         )
 
     memberships = runs.map { r -> record(id: r.id, sample: r.sample, assay: r.assay, method: r.method,
                                          membership: r.membership) }
 
+    // Every partition is measured in the embedding its method ran on, so two methods on one sample compare
+    evaluated = METACELLS_EVALUATE(
+        runs.map { r -> record(id: r.id, adata: r.adata, membership: r.membership, embedding: r.embedding,
+                               embedding_key: r.key, output_prefix: null) }
+    ).map { e -> record(id: e.id, metrics: e.metrics, metrics_summary: e.summary) }
+
+    evaluations = runs.join(evaluated, by: 'id')
+    metrics = evaluations.map { r -> record(id: r.id, sample: r.sample, assay: r.assay, method: r.method,
+                                            metrics: r.metrics) }
+
+    // Both JSON summaries of a run, the method's and the evaluation's, published beside its membership
     extras = runs.map { r -> record(id: "${r.id}.summary", sample: r.sample, method: r.method,
                                     files: [r.summary]) }
+        .mix(
+            evaluations.map { r -> record(id: "${r.id}.metrics", sample: r.sample, method: r.method,
+                                          files: [r.metrics_summary]) }
+        )
 
     // One metacell object per membership and assay of the sample, so paired cells are pooled consistently.
     // `combine` has no record-keyed form -- its `by` takes tuple indices -- so the product is filtered on sample.
@@ -133,6 +153,7 @@ workflow METACELLS {
     representations: Channel<StepOutput> = rna.steps.mix(atac.steps)
     embeddings: Channel<Embedding> = embeddings
     memberships: Channel<Membership> = memberships
+    metrics: Channel<Metrics> = metrics
     metacells: Channel<Metacells> = metacells
     assembled: Channel<Assembled> = assembled
     extras: Channel<MethodFiles> = extras

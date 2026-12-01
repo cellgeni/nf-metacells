@@ -47,7 +47,7 @@ Paths may be absolute or relative to the launch directory.
 | `--membership_assay` | `rna` | Assay that drives membership in samples with both RNA and ATAC |
 | `--metacell_size` | `75` | Target cells per metacell (SEACells); `--seacells_n_metacells` sets the number instead |
 | `--constrain_by` | – | obs column to build metacells within (required by `hmetacells`) |
-| `--eval_labels` | – | obs column for metacell purity. Read by the evaluation step, which is not wired yet, so it only picks a column to carry onto the metacell object |
+| `--eval_labels` | – | obs column whose purity the evaluation step reports; also carried onto the metacell object |
 | `--aggregate_assays` | `all` | Assays summed over a sample's membership: `all` of them (paired cells pooled consistently) or `membership` for the assay it was built on alone, for a sample whose assays are not the same cells |
 | `--aggregate_funcs` | `sum` | Aggregations of each metacell's counts (`sum`, `mean`, `count_nonzero`, `var`); the first becomes `X`, the rest layers |
 | `--aggregate_carry_obs` | `--constrain_by`, `--eval_labels` | obs columns carried onto the metacell object by majority vote |
@@ -73,7 +73,8 @@ Representation options (`normalize_target_sum`, `hvg_flavor`, `hvg_batch_key`, `
 Each method runs on one assay per sample (`--membership_assay`). The pipeline computes that assay's embedding one
 step per task (RNA: normalise, log1p, highly variable genes, PCA; ATAC: TF-IDF and LSI, or feature selection and a
 spectral embedding), each with a CPU and a GPU path, and the methods read it straight from the step output. The
-membership that comes back is summed over every assay of the sample, so paired cells are pooled consistently.
+membership that comes back is scored in the embedding it was built in — compactness, separation and, with
+`--eval_labels`, purity — and summed over every assay of the sample, so paired cells are pooled consistently.
 Each assay also gets a final object of its own: a copy of the ingested object with that assay's step outputs
 written in and one obs column per method run of the sample. `--assemble false` turns that off.
 
@@ -86,7 +87,8 @@ results/
 │   ├── <assay>/<sample>.<assay>.<step>.raw   representation steps (normalizetotal, log1p, hvg, pca, tfidf, lsi,
 │   │                                   selectfeatures, spectral): one file per element and manifest.json
 │   ├── seacells/                       <sample>.<assay>.membership.csv (barcode,metacell),
-│   │                                   <sample>.<assay>.seacells.json (convergence, RSS, metacell sizes) and
+│   │                                   <sample>.<assay>.seacells.json (convergence, RSS, metacell sizes),
+│   │                                   <sample>.<assay>.seacells.evaluate.csv and .evaluate.json (metrics), and
 │   │                                   <sample>.<assay>.seacells.<summed>.aggregate.h5ad (metacells x features),
 │   │                                   one per assay of the sample
 │   ├── hmetacells/                     the same files for the hierarchical method
@@ -95,6 +97,7 @@ results/
 ├── assembled.csv                       one row per sample and assay, with the final object's path
 ├── memberships.csv                     one row per sample and method, with the membership table's path
 ├── metacells.csv                       one row per sample, method and assay, with the aggregated object's path
+├── metrics.csv                         one row per sample and method, with the per-metacell metrics' path
 ├── ingested.csv                        one row per AnnData written under ingest/
 ├── representations.csv                 one row per representation step output
 └── pipeline_info/                      run reports and software versions

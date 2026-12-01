@@ -50,6 +50,15 @@ record Membership {
     membership: Path
 }
 
+// The metrics of one method run, a row per metacell; id = <sample>.<assay>.<method>
+record Metrics {
+    id: String
+    sample: String
+    assay: String
+    method: String
+    metrics: Path
+}
+
 // One aggregated metacell object; id = <sample>.<basis>.<method>.<assay>. `basis` is the assay the membership
 // was built on, `assay` the one whose counts it summed.
 record Metacells {

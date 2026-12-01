@@ -7,7 +7,7 @@ nextflow.enable.types = true
 
 include { paramsHelp; paramsSummaryLog; samplesheetToList; validateParameters } from 'plugin/nf-schema'
 include { METACELLS } from './workflows/metacells'
-include { Assembled; AssayState; Membership; Metacells; MethodFiles; StepOutput } from './workflows/types'
+include { Assembled; AssayState; Membership; Metacells; Metrics; MethodFiles; StepOutput } from './workflows/types'
 
 // Documented in nextflow_schema.json. Parameters that only configuration uses (`outdir`, `publish_mode` and the
 // GPU settings) are declared in nextflow.config.
@@ -113,6 +113,7 @@ workflow {
     representations = run.representations
     memberships = run.memberships
     metacells = run.metacells
+    metrics = run.metrics
     assembled = run.assembled
     method_files = run.extras
     versions = channel.topic('versions').unique()
@@ -144,6 +145,13 @@ output {
         path { m -> "${m.sample}/${m.method}" }
         index {
             path 'metacells.csv'
+            header true
+        }
+    }
+    metrics: Channel<Metrics> {
+        path { m -> "${m.sample}/${m.method}" }
+        index {
+            path 'metrics.csv'
             header true
         }
     }

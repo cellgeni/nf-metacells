@@ -104,7 +104,7 @@
         },
         "eval_labels": {
           "type": "string",
-          "description": "obs column used to report metacell purity (SEACells)."
+          "description": "obs column whose purity the evaluation step reports; also carried onto the metacell object."
         },
         "assemble": {
           "type": "boolean",

@@ -38,6 +38,11 @@ the renamed parameters.
   `--aggregate_funcs` picks the aggregations and `--aggregate_carry_obs` the obs columns carried over by majority
   vote, defaulting to `--constrain_by` and `--eval_labels`; columns an object does not have are skipped. Indexed
   in `metacells.csv`.
+- `cellgeni/metacells/evaluate`: metrics of each partition, a row per metacell in
+  `<sample>.<assay>.<method>.evaluate.csv` (cell count, compactness, separation and, with `--eval_labels`, the
+  majority label and purity) beside a run summary in `.evaluate.json` (coverage, metacell sizes, the median of
+  each metric). Everything is measured in the embedding the method ran on, so two methods on one sample can be
+  compared; `--eval_labels` now drives this as well as the carried column. Indexed in `metrics.csv`.
 - The final object of each assay: `cellgeni/anndata/assemble` writes `<sample>.<assay>.assemble.h5ad`, a copy of
   the ingested object with that assay's step outputs written in and one obs column per method run of the sample,
   since one membership labels the same cells in every assay. On by default; `--assemble false` turns it off.
