@@ -4,8 +4,9 @@ Nextflow pipeline that builds metacells from single-cell RNA and ATAC AnnData: [
 and hierarchical metacells built within groups (e.g. cell types). Inputs can be `.h5ad`/`.zarr` stores or raw 10x
 output, and samples can have RNA, ATAC or both.
 
-The pipeline is being redesigned into per-step CPU/GPU modules; see [docs/architecture.md](docs/architecture.md) for
-the design and roadmap, and [CHANGELOG.md](CHANGELOG.md) for what has changed.
+The pipeline is built from per-step modules, each with a CPU and a GPU path; see
+[docs/architecture.md](docs/architecture.md) for the design and roadmap, and [CHANGELOG.md](CHANGELOG.md) for
+what has changed since 0.1.0.
 
 ## Quick start (Sanger farm)
 
