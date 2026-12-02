@@ -1,7 +1,9 @@
 # nf-metacells architecture
 
-Status: redesign in progress (started November 2026). Tag `0.1.0` is the last legacy release. This page
-describes the target design that new code must follow; the roadmap at the end tracks what exists.
+Status: phases 0 to 5 of the redesign are implemented (started November 2026); registry publishing and the
+first calendar release are phase 6, new metacell methods phase 7. Tag `0.1.0` is the last legacy release. This
+page describes the design the code follows and that new code must keep to; the roadmap at the end tracks what
+exists.
 
 ## Why the redesign
 
@@ -56,16 +58,25 @@ registry.nextflow.io.
 ## Records
 
 ```groovy
-record Sample     { id; rna?; atac?; metadata?; embedding_key?; <one optional field per step> }  // samplesheet row
-record AssayState { id; sample; assay; adata; counts_key; embedding_key?; todo; <one field per step> }
-record Membership { id; sample; basis; method; run; membership; extras }
+record Sample      { id; rna?; atac?; metadata? }                   // one samplesheet row
+record AssayState  { id; sample; assay; adata }                     // one assay, ingested and ready
+record StepOutput  { id; sample; assay; step; output }              // one representation step's output
+record Embedding   { id; sample; assay; key; adata; embedding? }    // the space the methods run in
+record Membership  { id; sample; assay; method; membership }        // one method run's partition
+record Metrics     { id; sample; assay; method; metrics }           // its per-metacell scores
+record Metacells   { id; sample; basis; assay; method; metacells }  // one aggregated metacell object
+record Assembled   { id; sample; assay; assembled }                 // one assay's final object
+record MethodFiles { id; sample; method; files }                    // extras a method writes
 ```
 
-- Every channel item has a unique `id`: `S1.rna` for an assay state, `S1.rna:pca.seacells.r1`-style ids for
-  memberships. Joins between different kinds of items use `sample`.
-- A step filters the states that need it, runs, and joins its output back by `id`. `todo` (the steps a state
-  still needs) is computed once from the method-needs table, what the samplesheet already provides and
-  `--embedding_key`.
+- Every channel item has a unique `id`, built from the sample: `S1.rna` for an assay state and its final object,
+  `S1.rna.pca` for a step output, `S1.rna.seacells` for a membership and its metrics, `S1.rna.seacells.atac` for
+  an aggregated object. Joins between different kinds of items use `sample`.
+- `assay` is the assay an item belongs to; on a `Membership` or `Metrics` it is the assay the membership was
+  built on. `Metacells` keeps both: `basis` is the assay the membership came from, `assay` the one whose counts
+  were summed.
+- A step filters the items that need it, runs, and joins its output back by `id`. Records only grow: a step
+  added later adds nullable fields rather than changing the ones already there.
 - Modules declare their record input inline; pipeline types live in `workflows/types.nf`.
 
 ## I/O contract
@@ -81,7 +92,8 @@ record Membership { id; sample; basis; method; run; membership; extras }
 - `manifest.json` records n_obs, n_vars and digests of the obs/var names; loaders refuse misaligned inputs.
 - Any element input may be a raw directory, a slim object or a full object. Steps never change n_obs or n_vars
   (feature selection is a mask) and never overwrite the counts.
-- The output index uses the samplesheet columns, so a finished run can be the next run's `--input`.
+- Each output index holds its record's own fields (`ingested.csv`: id, sample, assay, adata), not the
+  samplesheet's columns, so a finished run cannot yet be handed back as the next run's `--input`.
 - Step scripts implement this contract through `shared/python/scio.py`, which `scripts/sync_shared.sh` copies into
   each module: `Reader(base, sources)` finds an element in the given step outputs, then in the base object, and
   refuses sources whose cells or features differ from the base; `Writer(reader, step, prefix, mode)` writes the new
@@ -122,9 +134,12 @@ record Membership { id; sample; basis; method; run; membership; extras }
 
 1. A module `cellgeni/<method>` taking the inputs it needs (embedding, graph, counts, labels) and writing
    `<id>.membership.csv` (`barcode,metacell`; empty metacell = unassigned) plus optional extras.
-2. A row in the method-needs table and a small adapter in `subworkflows/local/construct/`.
-3. A `<method>_*` parameter group in `nextflow_schema.json` and `params {}`.
-4. A test run on `tests/data` and a docs page. Aggregation, evaluation, assembly and publishing need no change.
+2. In `workflows/metacells.nf`, a filter on `methods`, the call on the embedding channel, a join back by `id`
+   and a `Membership` in `runs` — the shape SEACELLS and HMETACELLS already follow.
+3. A `<method>_*` parameter group in `nextflow_schema.json` and `params {}`, with its `ext.args` built in
+   `conf/modules.config`.
+4. A test run on `tests/data` and a README row. Aggregation, evaluation, assembly and publishing need no
+   change, since they all work from the membership table.
 
 Labels have two roles: `--constrain_by` (build metacells within groups) and `--eval_labels` (purity only).
 `--metacell_size` sets a shared target granularity so methods can be compared fairly.
@@ -139,5 +154,5 @@ Labels have two roles: `--constrain_by` (build metacells within groups) and `--e
 | 3 | Containers, GPU plumbing, shared I/O helper | done: CPU images from Seqera Containers (Wave), CUDA images on quay.io |
 | 4 | Representation modules (CPU + GPU) | done: the v1 methods read the computed embedding until phase 5; CPU/GPU parity within thresholds on an H100, and the timings above set `--gpu_steps auto` |
 | 5 | SEACells/hmetacells 2.0, aggregate, evaluate, assemble | done: both methods are 2.0 and read the embedding step output, so the assemble bridge is gone; `scanpy/aggregate` sums each membership over every assay of the sample, `metacells/evaluate` scores each partition in the embedding it was built in, and `anndata/assemble` writes each assay's final object |
-| 6 | Registry publishing, docs, first calendar release | – |
+| 6 | Registry publishing, docs, first calendar release | in progress: the docs here match the code; publishing the 16 modules and cutting the release are outstanding |
 | 7 | New methods: k-means, MetaQ, SuperCell, MC2, mcRigor, EpiCarousel, LSMetacell | – |
