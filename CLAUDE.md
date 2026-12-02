@@ -86,11 +86,14 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
   rows in the property order of the schema, with empty cells as `[]`; `help` is a `String?` param so that
   `--help <param>` works.
 - `nextflow module spec` regenerates glob output names that `nextflow module validate` then rejects.
-- adata-cli 0.17.6: `import dataframe` turns digit-only categoricals (e.g. leiden) into int64 even with
-  `--categorical` (cellgeni/adata-cli#124); bare `.mtx` files are refused (10x folders work); no `.npz`
-  import/export; never use `--inplace` on Nextflow-staged inputs (it follows the symlink). `convert
-  --feature-type` fails on 10x input without feature types and on AnnData input (cellgeni/adata-cli#127), so
-  `main.nf` guesses typed inputs from the path; a Cell Ranger 2 `.h5` still fails until #127 is fixed.
+- adata-cli 0.17.7: bare `.mtx` files are refused (10x folders work); no `.npz` import/export; never use
+  `--inplace` on Nextflow-staged inputs (it follows the symlink). `import dataframe --categorical` keeps
+  digit-only labels (e.g. leiden) categorical (cellgeni/adata-cli#124, fixed in 0.17.7), but a forced column of
+  more than 65,536 distinct values is written as strings. `convert --feature-type` takes a 10x input that records
+  no feature types as gene expression (cellgeni/adata-cli#127, fixed in 0.17.7), so a Cell Ranger 2 `.h5` works;
+  it is still refused for an mtx folder whose features file is a three-column `genes.tsv` (that column is not
+  read, as in scanpy), which is why `subworkflows/local/ingest` passes it only for `.h5` files and `features.tsv`
+  folders. The flag is ignored, not refused, on an AnnData input, which never reaches ADATA_CONVERT anyway.
 - SEACells: pin commit a1173c8 (unified GPU model, `use_unified=True`); `use_sparse` is CPU-only; its `gpu` extra
   pins CUDA 13 packages, so images install the cu12 RAPIDS stack instead. It imports IPython without declaring it.
   Identical cells give a zero kernel bandwidth and a silent collapse into one metacell (keep the v1 jitter for

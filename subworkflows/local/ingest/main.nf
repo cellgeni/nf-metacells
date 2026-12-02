@@ -60,8 +60,10 @@ def isAnnData(path: Path) -> Boolean {
     return path.name.endsWith('.h5ad') || path.name.endsWith('.zarr')
 }
 
-// --feature-type only for inputs that record feature types, guessed from the path until cellgeni/adata-cli#127 is
-// fixed (a Cell Ranger 2 .h5 still fails). RNA var names are gene symbols, made unique, as scanpy reads 10x data.
+// --feature-type for the 10x inputs adata-cli takes it for: any .h5 (one that records no feature types, a Cell
+// Ranger 2 file included, counts as gene expression since adata-cli 0.17.7) and an mtx folder with a features.tsv.
+// It is still refused for a folder whose features file is a genes.tsv, whose third column adata-cli does not read,
+// as scanpy does not. RNA var names are gene symbols, made unique, as scanpy reads 10x data.
 def convertArgs(assay: String, source: Path) -> String {
     def typed = source.isDirectory()
         ? source.resolve('features.tsv.gz').exists() || source.resolve('features.tsv').exists()
