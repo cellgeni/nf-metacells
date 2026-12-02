@@ -1,0 +1,4 @@
+id,rna,atac,metadata
+S1,/path/S1_gex.h5ad,/path/S1_atac.h5ad,
+S2,/path/S2/filtered_feature_bc_matrix.h5,/path/S2/filtered_feature_bc_matrix.h5,/path/S2_metadata.csv
+S3,/path/S3/filtered_feature_bc_matrix,,
