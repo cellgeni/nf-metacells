@@ -29,3 +29,10 @@ __pycache__/
 
 # Credentials (quay.io robot, registry tokens)
 .env
+
+# Local notes, patches and editor/tool state
+.notes/
+*.patch
+.idea/
+.vscode/
+.claude/
