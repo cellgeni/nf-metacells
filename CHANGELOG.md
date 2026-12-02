@@ -16,9 +16,10 @@ the renamed parameters.
 - Per-sample cell metadata (samplesheet `metadata` column); its `sample_id` column is optional.
 - `memberships.csv` and `ingested.csv` output indexes and `pipeline_info/versions.csv`.
 - Profiles `local`, `docker`, `test`, `test_atac`, `test_paired` and `test_10x`.
-- Modules `cellgeni/adata/convert` and `cellgeni/adata/attachobs` (adata-cli 0.17.6), with nf-tests.
-- `--allow_dtype_change` to accept digit-only categorical obs columns becoming integers when attaching
-  metadata (cellgeni/adata-cli#124); without it the run stops.
+- Modules `cellgeni/adata/convert` and `cellgeni/adata/attachobs` (adata-cli 0.17.7), with nf-tests.
+- `--allow_dtype_change` to accept a categorical obs column losing its type when metadata is attached;
+  without it the run stops. adata-cli 0.17.7 keeps digit-only labels such as leiden categorical
+  (cellgeni/adata-cli#124), so the flag is no longer needed for them.
 - `CLAUDE.md` maintainer notes and `docs/architecture.md` (design contracts and roadmap).
 - Synthetic test data and its generator (`tests/data/make_test_data.py`): paired RNA+ATAC sample, a second RNA
   sample with overlapping barcodes, counts in `layers/counts`, a 10x multiome `.h5`, a 10x mtx folder and cell
