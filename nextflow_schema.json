@@ -69,7 +69,7 @@
         },
         "allow_dtype_change": {
           "type": "boolean",
-          "description": "Accept digit-only categorical obs columns becoming integers when attaching metadata (cellgeni/adata-cli#124).",
+          "description": "Accept a categorical obs column losing its type when attaching metadata.",
           "help_text": "Without it the run stops instead of changing the column type."
         }
       }

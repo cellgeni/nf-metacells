@@ -118,7 +118,7 @@ def make_obs(obs_names, types: np.ndarray, rng: np.random.Generator) -> pd.DataF
     return pd.DataFrame(
         {
             "celltype": pd.Categorical(TYPE_NAMES[types]),
-            "leiden": pd.Categorical(types.astype(str)),  # digit-only labels (cellgeni/adata-cli#124)
+            "leiden": pd.Categorical(types.astype(str)),  # digit-only labels: they must survive the metadata join
             "batch": pd.Categorical(rng.choice(["b1", "b2"], size=types.size)),
         },
         index=pd.Index(obs_names, name=None),

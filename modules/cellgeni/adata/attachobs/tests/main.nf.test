@@ -7,24 +7,9 @@ nextflow_process {
     tag "modules"
     tag "adata/attachobs"
 
-    test("metadata join stops on digit-only categoricals (cellgeni/adata-cli#124)") {
-        when {
-            process {
-                """
-                input[0] = record(id: 'S1.rna', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
-                                  metadata: file("${projectDir}/tests/data/metadata.csv", checkIfExists: true),
-                                  sample_id: 'S1', output_prefix: null, meta: null)
-                """
-            }
-        }
-        then {
-            assert process.failed
-            assert process.errorReport.contains('cellgeni/adata-cli#124')
-        }
-    }
-
-    test("metadata inner join, dtype change allowed") {
-        config "./allow_dtype_change.config"
+    // rna.h5ad has a digit-only leiden column. Without --allow-dtype-change the task fails if any categorical
+    // column lost its type in the CSV round trip, so success is the assertion (cellgeni/adata-cli#124).
+    test("metadata inner join keeps digit-only categoricals") {
         when {
             process {
                 """
@@ -45,7 +30,6 @@ nextflow_process {
     }
 
     test("per-sample metadata without a sample_id column") {
-        config "./allow_dtype_change.config"
         when {
             process {
                 """

@@ -35,16 +35,17 @@ ADATA_ATTACHOBS(channel.of(record(
 | `--join inner\|left` | `inner` (default) drops cells without metadata; `left` keeps them with empty values |
 | `--delimiter STR` | Rename obs names to `<barcode><STR><sample_id>`; originals go to a `barcode` column |
 | `--sample-column NAME` | Add (or overwrite) a column holding the sample id |
-| `--allow-dtype-change` | Accept categorical columns losing their type (see below) |
+| `--allow-dtype-change` | Accept categorical obs columns losing their type in the CSV round trip |
 
 `ext.extension` sets the output format: `h5ad` (default) or `zarr`.
 
 Behaviour: rows keep their original order; duplicated barcodes in the metadata are an error; metadata columns that
 already exist in `obs` are attached with a `_metadata` suffix; the join always uses the original barcodes.
 
-Known limitation: `obs` is round-tripped through CSV, and adata-cli 0.17.6 turns categorical columns with
-digit-only labels (e.g. leiden `"0"`, `"1"`) into integers
-([cellgeni/adata-cli#124](https://github.com/cellgeni/adata-cli/issues/124)). The module fails in that case unless
-`--allow-dtype-change` is given.
+`obs` is round-tripped through CSV, so the columns that were categorical are imported with `--categorical`.
+Since adata-cli 0.17.7 that keeps them categorical whatever their labels look like, digit-only ones such as leiden
+`"0"`, `"1"` included ([cellgeni/adata-cli#124](https://github.com/cellgeni/adata-cli/issues/124)); a column of
+more than 65,536 distinct values is still written as strings. The module fails if a categorical column lost its
+type, unless `--allow-dtype-change` is given.
 
 Container: `quay.io/cellgeni/adata-cli:0.17.7` (adata-cli and duckdb). Versions are emitted on the `versions` topic.

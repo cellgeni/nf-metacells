@@ -12,9 +12,9 @@
 # keeps the original names in a `barcode` column (`barcode_original` if obs already has `barcode`).
 # --sample-column adds (or overwrites) a column holding --sample-id.
 #
-# obs is round-tripped through CSV because adata-cli has no join. adata-cli 0.17.6 turns categorical columns with
-# digit-only labels into integers (cellgeni/adata-cli#124), so the script fails if any categorical column would
-# change type, unless --allow-dtype-change is given. Column names containing commas are not supported.
+# obs is round-tripped through CSV because adata-cli has no join. The columns that were categorical are imported
+# with --categorical, which keeps them categorical whatever their labels look like; the script still fails if one
+# lost its type, unless --allow-dtype-change is given. Column names containing commas are not supported.
 set -euo pipefail
 
 die() { echo "Error: $*" >&2; exit 1; }
@@ -141,11 +141,11 @@ fi
 CATEGORICAL=$(paste -sd, $TMP/categorical_before.txt)
 adata import dataframe "$BASE" obs $TMP/obs_new.csv -o "$OUTPUT" ${CATEGORICAL:+--categorical "$CATEGORICAL"}
 
-# 5. Guard against dtype changes from the CSV round trip (cellgeni/adata-cli#124)
+# 5. Guard against dtype changes from the CSV round trip
 categorical_columns "$OUTPUT" > $TMP/categorical_after.txt
 CHANGED=$(comm -23 $TMP/categorical_before.txt $TMP/categorical_after.txt | paste -sd, -)
 if [[ -n "$CHANGED" ]]; then
-    MESSAGE="categorical obs columns lost their categorical type in the CSV round trip: $CHANGED (cellgeni/adata-cli#124)"
+    MESSAGE="categorical obs columns lost their categorical type in the CSV round trip: $CHANGED"
     if [[ "$ALLOW_DTYPE_CHANGE" == true ]]; then
         warn "$MESSAGE"
     else

@@ -60,7 +60,7 @@ Paths may be absolute or relative to the launch directory.
 | `--cell_metadata` | – | CSV for all samples (`barcode`, `sample_id`, annotations); cells without metadata are dropped |
 | `--barcode_column` | `obs_names` | obs column matched to the metadata barcodes |
 | `--barcode_delimiter` | – | Rename barcodes to `<barcode><delimiter><id>` (originals kept in `obs['barcode']`, the id in `obs['sample']`) |
-| `--allow_dtype_change` | false | Accept digit-only categorical obs columns (e.g. leiden) becoming integers when attaching metadata ([adata-cli#124](https://github.com/cellgeni/adata-cli/issues/124)); without it the run stops |
+| `--allow_dtype_change` | false | Accept a categorical obs column losing its type when metadata is attached; without it the run stops |
 
 SEACells options start with `seacells_` (`n_metacells`, `n_waypoint_eigs`, `convergence_epsilon`, `min_iter`,
 `max_iter`, `use_sparse`) and hierarchical-metacell options with `hmetacells_` (`n_min`, `n_max`, `method`,
