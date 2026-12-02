@@ -30,9 +30,20 @@ __pycache__/
 # Credentials (quay.io robot, registry tokens)
 .env
 
-# Local notes, patches and editor/tool state
+# Local notes, patches and editor/tool state (.idea/.vscode also land here as empty files)
 .notes/
 *.patch
-.idea/
-.vscode/
+.idea
+.vscode
 .claude/
+
+# Shell and tool dotfiles created in the working directory; never project files
+.bash_profile
+.bashrc
+.profile
+.zprofile
+.zshrc
+.gitconfig
+.gitmodules
+.mcp.json
+.ripgreprc
