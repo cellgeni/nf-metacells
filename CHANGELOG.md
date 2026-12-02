@@ -3,7 +3,7 @@
 All notable changes to nf-metacells. Pipeline releases use calendar versions (`YY-DDD`) from the redesign
 onwards; modules under `modules/cellgeni/` use semver and have their own versions in `meta.yml`.
 
-## [Unreleased]
+## [26-336] - 2026-12-02
 
 Redesign into per-step CPU/GPU modules — see [docs/architecture.md](docs/architecture.md). The README has a table of
 the renamed parameters.
@@ -56,6 +56,9 @@ the renamed parameters.
   instead of a separate scale step, which would write a dense layer), `scanpy/neighbors`, `atac/tfidf`, `atac/lsi`,
   `snapatac2/selectfeatures` (CPU) and `snapatac2/spectral` (CuPy port of the cosine embedding on GPU), and
   `anndata/assemble` (a base object plus step outputs in one copy).
+- `cellgeni/scanpy/neighbors`, with CPU and GPU paths and nf-tests. No pipeline step calls it yet: hmetacells
+  builds its own per-group kNN graphs, so naming `neighbors` in `--gpu_steps` (or using `auto`, which lists it)
+  has no effect. It is published for methods that take a graph.
 - `--atac_embedding lsi|spectral`: ATAC methods can run on snapATAC2's spectral embedding.
 - `--rna_counts_key`, `--atac_counts_key` (counts in `X`, `layers/<name>` or `raw/X`), representation options
   (`--normalize_target_sum`, `--hvg_flavor`, `--hvg_batch_key`, `--pca_scale`, `--tfidf_scale_factor`,

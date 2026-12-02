@@ -1,9 +1,9 @@
 # nf-metacells architecture
 
-Status: phases 0 to 5 of the redesign are implemented (started November 2026); registry publishing and the
-first calendar release are phase 6, new metacell methods phase 7. Tag `0.1.0` is the last legacy release. This
-page describes the design the code follows and that new code must keep to; the roadmap at the end tracks what
-exists.
+Status: phases 0 to 5 of the redesign are implemented (started November 2026) and `26-336` is the first calendar
+release; publishing the modules to the registry is what remains of phase 6, new metacell methods phase 7. Tag
+`0.1.0` is the last legacy release. This page describes the design the code follows and that new code must keep
+to; the roadmap at the end tracks what exists.
 
 ## Why the redesign
 
@@ -154,5 +154,5 @@ Labels have two roles: `--constrain_by` (build metacells within groups) and `--e
 | 3 | Containers, GPU plumbing, shared I/O helper | done: CPU images from Seqera Containers (Wave), CUDA images on quay.io |
 | 4 | Representation modules (CPU + GPU) | done: the v1 methods read the computed embedding until phase 5; CPU/GPU parity within thresholds on an H100, and the timings above set `--gpu_steps auto` |
 | 5 | SEACells/hmetacells 2.0, aggregate, evaluate, assemble | done: both methods are 2.0 and read the embedding step output, so the assemble bridge is gone; `scanpy/aggregate` sums each membership over every assay of the sample, `metacells/evaluate` scores each partition in the embedding it was built in, and `anndata/assemble` writes each assay's final object |
-| 6 | Registry publishing, docs, first calendar release | in progress: the docs here match the code; publishing the 16 modules and cutting the release are outstanding |
+| 6 | Registry publishing, docs, first calendar release | docs and release `26-336` done; publishing the 16 modules to the `cellgeni` namespace is outstanding |
 | 7 | New methods: k-means, MetaQ, SuperCell, MC2, mcRigor, EpiCarousel, LSMetacell | – |
