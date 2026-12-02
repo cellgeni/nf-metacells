@@ -26,6 +26,13 @@ jobs:
         run: nextflow lint -o concise .
       - name: Module copies of the shared Python helpers are in sync
         run: scripts/sync_shared.sh --check
+      - name: Module specs are valid
+        run: |
+          status=0
+          for meta in $(find modules/cellgeni -name meta.yml | sort); do
+            nextflow module validate "$(dirname "$meta")" || status=1
+          done
+          exit $status
 
   python:
     name: python tests

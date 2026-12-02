@@ -49,7 +49,8 @@ the renamed parameters.
   since one membership labels the same cells in every assay. On by default; `--assemble false` turns it off.
   Indexed in `assembled.csv`.
 - `scio.py`, the input/output helper of the step modules (raw directories, slim and attach objects), with tests in
-  CI. CI runs the Python tests inside the CPU images and the module nf-tests with Docker.
+  CI. CI runs the Python tests inside the CPU images, the module nf-tests with Docker, and `nextflow module
+  validate` over every module spec.
 - Representation modules with CPU and GPU paths, tested against the v1 in-memory preprocessing (scanpy, muon,
   snapATAC2): `scanpy/normalizetotal`, `scanpy/log1p`, `scanpy/hvg`, `scanpy/pca` (with an in-memory `--scale`
   instead of a separate scale step, which would write a dense layer), `scanpy/neighbors`, `atac/tfidf`, `atac/lsi`,
