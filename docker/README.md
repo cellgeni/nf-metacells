@@ -11,9 +11,6 @@ images are our own builds on quay.io/cellgeni.
 | `quay.io/cellgeni/rapids-singlecell:0.18.1` | the scanpy stack plus rapids-singlecell 0.18.1, RAPIDS 26.6 (cuDF, cuML, cuGraph, cuVS) and CuPy 14.2, CUDA 12 | GPU path of the same modules and of snapatac2/spectral |
 | `quay.io/cellgeni/seacells:a1173c8-cpu`, `a1173c8-gpu` | SEACells at commit a1173c8, palantir 1.4.6, scanpy 1.12.6; `-gpu` adds cuML 26.6 and CuPy 14.2 | seacells |
 
-`Dockerfile_python` and `Dockerfile_seacells` build the `latest` images of the v1 SEACells and hmetacells modules;
-they go when those modules are replaced (roadmap phase 5).
-
 ## Rules
 
 - Every image runs Python 3.12 with anndata 0.13.4, scanpy 1.12.6 and pandas < 3, so CPU and GPU results compare.
