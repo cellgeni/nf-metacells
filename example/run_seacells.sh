@@ -1,7 +1,7 @@
 #!/bin/bash
 # SEACells on the samples in samplesheet.csv (id,rna,atac,metadata), with cell-type purity reported
 
-nextflow run cellgeni/nf-metacells -r dev \
+nextflow run cellgeni/nf-metacells -r 26-336 \
   --input samplesheet.csv \
   --methods seacells \
   --metacell_size 75 \

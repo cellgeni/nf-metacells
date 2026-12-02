@@ -12,7 +12,7 @@ what has changed since 0.1.0.
 
 ```bash
 module load cellgen/nextflow/26.10.7
-nextflow run cellgeni/nf-metacells -r dev --input samplesheet.csv --methods seacells --outdir results
+nextflow run cellgeni/nf-metacells -r 26-336 --input samplesheet.csv --methods seacells --outdir results
 ```
 
 The default configuration submits to LSF and runs the tools in Singularity containers. Add `-profile local` to run
