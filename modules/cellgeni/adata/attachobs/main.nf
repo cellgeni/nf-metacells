@@ -8,7 +8,7 @@ nextflow.enable.types = true
 process ADATA_ATTACHOBS {
     tag id
     label 'process_single'
-    container 'quay.io/cellgeni/adata-cli:0.17.6'
+    container 'quay.io/cellgeni/adata-cli:0.17.7'
 
     input:
     record(id: String, adata: Path, metadata: Path?, sample_id: String?, output_prefix: String?, meta: Record?)

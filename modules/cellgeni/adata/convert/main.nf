@@ -7,7 +7,7 @@ nextflow.enable.types = true
 process ADATA_CONVERT {
     tag id
     label 'process_single'
-    container 'quay.io/cellgeni/adata-cli:0.17.6'
+    container 'quay.io/cellgeni/adata-cli:0.17.7'
 
     input:
     record(id: String, source: Path, convert_args: String?, output_prefix: String?, meta: Record?)

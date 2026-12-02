@@ -1,6 +1,6 @@
 $schema: https://raw.githubusercontent.com/nextflow-io/schemas/refs/heads/main/module/v1/schema.json
 name: cellgeni/adata/attachobs
-version: 1.0.0
+version: 1.0.1
 kind: Process
 description: >
   Attaches cell metadata from a CSV (barcode, optional sample_id, ...) to an AnnData store's obs and/or makes

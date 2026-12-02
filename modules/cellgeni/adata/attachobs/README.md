@@ -47,4 +47,4 @@ digit-only labels (e.g. leiden `"0"`, `"1"`) into integers
 ([cellgeni/adata-cli#124](https://github.com/cellgeni/adata-cli/issues/124)). The module fails in that case unless
 `--allow-dtype-change` is given.
 
-Container: `quay.io/cellgeni/adata-cli:0.17.6` (adata-cli and duckdb). Versions are emitted on the `versions` topic.
+Container: `quay.io/cellgeni/adata-cli:0.17.7` (adata-cli and duckdb). Versions are emitted on the `versions` topic.

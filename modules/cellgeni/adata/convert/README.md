@@ -35,4 +35,4 @@ ADATA_CONVERT(channel.of(record(
 Notes: features are named by gene id unless `--var-names gene_symbols` is given (add `--make-unique`); counts stay
 integers; `--feature-type` only applies to 10x inputs; a bare `.mtx` file is refused — pass its 10x folder.
 
-Container: `quay.io/cellgeni/adata-cli:0.17.6`. Versions are emitted on the `versions` topic.
+Container: `quay.io/cellgeni/adata-cli:0.17.7`. Versions are emitted on the `versions` topic.
