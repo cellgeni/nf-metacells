@@ -69,6 +69,7 @@ params {
     seacells_min_iter: Integer = 10
     seacells_max_iter: Integer = 50
     seacells_use_sparse: Boolean = false
+    seacells_fw: String = 'exact'
 
     // Hierarchical metacells
     hmetacells_n_min: Integer?

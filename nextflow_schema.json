@@ -300,6 +300,13 @@
         "seacells_use_sparse": {
           "type": "boolean",
           "description": "Use the sparse CPU implementation."
+        },
+        "seacells_fw": {
+          "type": "string",
+          "default": "exact",
+          "enum": ["exact", "incremental"],
+          "description": "Frank-Wolfe updates of the SEACells fit: exact (upstream's arithmetic, bitwise) or incremental (carried-forward products).",
+          "help_text": "Both give upstream SEACells' A, B, RSS and labels; `exact` by construction, `incremental` checked on every test set (see the seacells module README). `incremental` is several times faster."
         }
       }
     },
