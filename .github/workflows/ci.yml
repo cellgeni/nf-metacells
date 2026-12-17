@@ -56,6 +56,21 @@ jobs:
       - name: Test the snapATAC2 step scripts
         run: python -m pytest tests/python/test_snapatac2.py -q
 
+  python-seacells:
+    name: python tests (SEACells)
+    runs-on: ubuntu-latest
+    container: quay.io/cellgeni/seacells:a1173c8-cpu
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install pytest beside the image's environment (it has no pip)
+        run: /usr/local/bin/pip install --no-cache-dir --target /tmp/pytest pytest==9.2.0
+      - name: Test the faster SEACells fit against upstream SEACells
+        env:
+          PYTHONPATH: /tmp/pytest
+          NUMBA_CACHE_DIR: /tmp/numba
+          MPLCONFIGDIR: /tmp/matplotlib
+        run: python -m pytest tests/python/test_seacells_fit.py -q
+
   nf-test:
     name: module nf-tests (docker)
     runs-on: ubuntu-latest
