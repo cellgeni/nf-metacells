@@ -19,6 +19,8 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
 - Scratch work (spikes, GPU smoke jobs, baselines) goes in `.dev/` — git-ignored and on lustre, so GPU nodes see it.
 - The login node is CPU-throttled (NumPy runs ~100x slower): run anything heavier than a unit test on a compute
   node, e.g. `bsub -Is -q cpu-interactive -n 4 -M 32000 -R "select[mem>32000] rusage[mem=32000]" <script>`.
+- An LSF job's `-o` file exists from the job's start: wait for its "Successfully completed" or "Exited with"
+  footer, not for the file. `bpeek` fails for jobs on `tiger22-inference`.
 
 ## Commands
 
