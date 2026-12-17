@@ -25,23 +25,29 @@ METHOD = "seacells"
 CUSPARSE_MARKERS = ("CUSPARSE", "cusparse", "cuSPARSE")
 
 
-def positive_neighbor_counts(embedding: np.ndarray, n_neighbors: int) -> np.ndarray:
-    """Non-zero distance counts in scanpy's neighbour graph; scipy drops zero-distance edges."""
+def zero_distance_neighbors(embedding: np.ndarray, n_neighbors: int) -> np.ndarray:
+    """How many of each cell's n_neighbors - 1 nearest other cells sit at distance zero (exact copies).
+
+    Counted from the positive distances: scanpy 1.12 stores the zero-distance edges as explicit zeros, older
+    versions dropped them, so the number of stored entries says nothing.
+    """
     import scanpy as sc
 
     temp = sc.AnnData(embedding)
     sc.pp.neighbors(temp, n_pcs=0, n_neighbors=n_neighbors)
-    return np.diff(temp.obsp["distances"].tocsr().indptr)
+    positive = (temp.obsp["distances"] > 0).tocsr()
+    return (n_neighbors - 1) - np.diff(positive.indptr)
 
 
 def jitter_exact_ties(embedding: np.ndarray, n_neighbors: int = 15, palantir_knn: int = 30,
                       seed: int = 0) -> tuple[np.ndarray, float]:
     """Break exact ties that leave SEACells and Palantir with empty kNN rows (kept from the v1 module).
 
-    Identical coordinates give exactly zero neighbour distances, which sparse matrices do not store: Palantir then
-    indexes past the end of a row and SEACells builds a zero kernel bandwidth and collapses into one metacell. The
-    tied coordinates carry no information those graph builders can use, so jitter them deterministically, and only
-    when a preflight graph shows too few positive distances. Returns the embedding and the jitter scale (0 = none).
+    Identical coordinates give exactly zero neighbour distances. SEACells takes each cell's kernel bandwidth from
+    its (n_neighbors // 2)-th neighbour (self included) and Palantir from its (palantir_knn // 3)-th, so a cell with
+    that many exact copies gets a zero bandwidth: the kernel fills with NaN and SEACells collapses into one metacell.
+    The tied coordinates carry no information those graph builders can use, so jitter them deterministically, and
+    only when a preflight graph shows that many copies. Returns the embedding and the jitter scale (0 = none).
     """
     if embedding.ndim != 2:
         raise ValueError(f"the embedding must be 2D, got shape {embedding.shape}")
@@ -53,9 +59,10 @@ def jitter_exact_ties(embedding: np.ndarray, n_neighbors: int = 15, palantir_knn
     knn = min(palantir_knn, n_obs - 1)
     if knn < 2:
         return embedding, 0.0
-    # Palantir takes adaptive_k = floor(knn / 3); SEACells takes k // 2. Satisfy both.
-    required = max(1, min(knn, palantir_knn // 3), min(knn, n_neighbors // 2))
-    if not np.any(positive_neighbor_counts(embedding, knn) < required):
+    # Palantir's bandwidth is the distance to neighbour floor(knn / 3), SEACells' to neighbour k // 2 (self is
+    # neighbour 0): that many copies of a cell make it zero.
+    copies_allowed = max(1, min(knn, palantir_knn // 3, n_neighbors // 2)) - 1
+    if not np.any(zero_distance_neighbors(embedding, knn) > copies_allowed):
         return embedding, 0.0
 
     deviations = np.std(embedding, axis=0)
@@ -68,7 +75,7 @@ def jitter_exact_ties(embedding: np.ndarray, n_neighbors: int = 15, palantir_knn
     jitter = max(scale * 1e-6, float(np.finfo(np.float64).eps))
     jittered = embedding.astype(np.float64, copy=True)
     jittered += np.random.RandomState(seed).normal(0.0, jitter, size=jittered.shape)
-    scio.log.warning("jittered %s tied cells by %.3g to keep the kNN graph non-empty", n_obs, jitter)
+    scio.log.warning("jittered %s cells by %.3g: exact copies would give a zero kernel bandwidth", n_obs, jitter)
     return jittered, jitter
 
 
