@@ -98,13 +98,18 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
   folders. The flag is ignored, not refused, on an AnnData input, which never reaches ADATA_CONVERT anyway.
 - SEACells: pin commit a1173c8 (unified GPU model, `use_unified=True`); `use_sparse` is CPU-only; its `gpu` extra
   pins CUDA 13 packages, so images install the cu12 RAPIDS stack instead. It imports IPython without declaring it.
-  Identical cells give a zero kernel bandwidth and a silent collapse into one metacell (keep the v1 jitter for
-  exact ties); non-convergence raises `RuntimeWarning` after the labels are set; randomness comes from the global
-  `np.random`. On GPU, the B update recomputes K·B in every Frank-Wolfe step (~48 s per iteration at 100k cells),
-  and cuSPARSE SpGEMM in the kernel step failed once (`CUSPARSE_STATUS_INTERNAL_ERROR`) on a rerun of the same data.
-  The GPU is ~9x faster per iteration at 20k cells and ~50x at 100k. With the same seed, CPU and GPU (and the
-  dense/sparse backends) give different but equally good partitions at scale, so parity checks compare the
-  objective (RSS), purity and metacell sizes, not ARI.
+  Non-convergence raises `RuntimeWarning` after the labels are set; randomness comes from the global `np.random`.
+  - Upstream recomputes K·B (sparse n×n times dense n×k, one thread) in each of 50 Frank-Wolfe steps: 23–26 min per
+    iteration at 55k cells. The module's `seacells_fit.py` subclass gives the same A, B and labels bit for bit;
+    `tests/python/test_seacells_fit.py` compares it with upstream, so re-run it (and redo the subclass if needed)
+    whenever the SEACells pin moves. The fit runs the updates on the GPU in float64 from a CPU-built kernel, so
+    CPU and GPU give one partition; upstream's own GPU model (float32 B) and its legacy backends give different
+    ones.
+  - A cell with 7 or more exact copies gets a zero kernel bandwidth (its 7th of 15 neighbours), a NaN kernel and
+    one metacell. The preflight jitters then; it counts `distances > 0`, since scanpy 1.12 stores zero distances.
+  - It reports iterations with `print()`, which a killed job's stdout buffer loses, so the module exports
+    `PYTHONUNBUFFERED=1`. Its progress bar of (metacells − waypoints + 10) steps is the greedy archetype
+    initialisation, not training, which has no bar.
 - snapATAC2's Rust backend takes CSR only: `snap.tl.spectral` on a CSC matrix raises `Cannot convert
   CscMatrix(F64) to DynCsrMatrix`, on big inputs only after an hour or two of work. Real ATAC files are often
   stored CSC (every tic-4677 one is) while the synthetic test data is CSR, so convert before calling it.
