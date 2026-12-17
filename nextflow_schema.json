@@ -305,8 +305,8 @@
           "type": "string",
           "default": "exact",
           "enum": ["exact", "incremental"],
-          "description": "Frank-Wolfe updates of the SEACells fit: exact (upstream's arithmetic, bitwise) or incremental (carried-forward products).",
-          "help_text": "Both give upstream SEACells' A, B, RSS and labels; `exact` by construction, `incremental` checked on every test set (see the seacells module README). `incremental` is several times faster."
+          "description": "Frank-Wolfe updates of the SEACells fit: exact (upstream's arithmetic, bitwise) or incremental (carried-forward products, faster).",
+          "help_text": "`exact` gives upstream SEACells' A, B, RSS and labels bit for bit, by construction. `incremental` is several times faster and takes upstream's steps except at exact ties, which upstream breaks by the rounding of its matrix products: there it can pick the other vertex, and the fit then follows a different, equally valid path (see the seacells module README)."
         }
       }
     },
