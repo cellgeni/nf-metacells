@@ -3,6 +3,13 @@
 All notable changes to nf-metacells. Pipeline releases use calendar versions (`YY-DDD`) from the redesign
 onwards; modules under `modules/cellgeni/` use semver and have their own versions in `meta.yml`.
 
+## [Unreleased]
+
+### Fixed
+
+- `--gpu_gmem` given on the command line was read as text, so the first GPU request asked for `"40000" + 0` =
+  400000 MB, which no GPU has; it is now read as a number.
+
 ## [26-336] - 2026-12-02
 
 Redesign into per-step CPU/GPU modules — see [docs/architecture.md](docs/architecture.md). The README has a table of

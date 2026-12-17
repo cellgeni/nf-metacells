@@ -82,6 +82,8 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
   use a function. Typed functions read `def name(arg: Type) -> Type { … }`.
 - Dynamic process directives need no closure (`container task.accelerator ? GPU_IMAGE : CPU_IMAGE`); `mix` takes
   one channel; a process called with plain values returns a `Value`, which channel operators such as `mix` refuse.
+- Params declared only in `nextflow.config` (untyped) are Strings when given on the command line: `--gpu_gmem
+  50000` made `params.gpu_gmem + 0` the string `"500000"`. Cast them in config closures (`as Integer`).
 - Config closures (`ext.args`) see the script's params at task time, but in scripts the linter only knows params
   declared in `params {}`.
 - nf-schema 3.1.0: its functions take no `workflow` argument (`paramsSummaryLog()`); `samplesheetToList` returns
