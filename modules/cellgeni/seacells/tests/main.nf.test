@@ -45,6 +45,9 @@ nextflow_process {
                 { assert summary.n_metacells > 1 && summary.n_metacells <= 20 },
                 { assert summary.n_cells == 400 },
                 { assert summary.backend == 'unified' && !summary.gpu && !summary.gpu_fallback },
+                { assert summary.fw == 'exact' && summary.refresh == null },
+                { assert summary.n_iterations >= 10 && summary.timings.iterations.size() == summary.n_iterations },
+                { assert summary.timings.kernel >= 0 && summary.timings.archetypes >= 0 && summary.timings.fit > 0 },
                 { assert summary.converged in [true, false] },
                 { assert summary.versions.SEACells }
             )
