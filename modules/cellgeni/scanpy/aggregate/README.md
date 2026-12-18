@@ -52,7 +52,8 @@ SCANPY_AGGREGATE(channel.of(record(id: 'S1.gex.pca.seacells', adata: file('S1.ge
 - **It writes a new object.** Its cells are metacells, so nothing is attached to the input and nothing is aligned
   against it. This is the one module whose output has a different `n_obs` from its input.
 - **Counts are cast to float32** before summing, as everywhere else in the pipeline.
-- **A majority vote breaks ties by sort order**, which is what pandas' `mode` returns.
+- **A majority vote breaks ties by sort order**, which is what pandas' `mode` returns. Missing values do not vote,
+  and a metacell whose cells all lack a value (unannotated cells) gets a missing value.
 
 Containers: `community.wave.seqera.io/library/python_pip_scanpy_anndata_pruned:a5329e1ed934ad90` (CPU),
 `quay.io/cellgeni/rapids-singlecell:0.18.1` (GPU). Versions are emitted on the `versions` topic.

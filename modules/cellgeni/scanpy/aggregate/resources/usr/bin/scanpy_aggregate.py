@@ -5,8 +5,9 @@ Sums a metacell's cells with scanpy's `get.aggregate` on CPU and rapids-singlece
 mean, count_nonzero or var as well, the first of them becoming X and the rest layers. The membership table is the
 method's contract (`barcode,metacell`, an empty metacell meaning unassigned): its barcodes are matched to the
 object's obs names, cells that are unassigned or absent from it are left out, and the new obs holds the number of
-cells behind each metacell and the majority value of every --carry-obs column the object has: one such setting
-serves every modality of a dataset, so columns this object lacks are skipped. This writes a new object with its
+cells behind each metacell and the majority value of every --carry-obs column the object has (missing for a
+metacell none of whose cells has a value): one such setting serves every modality of a dataset, so columns this
+object lacks are skipped. This writes a new object with its
 own cells, so it attaches nothing to the input.
 """
 
@@ -19,6 +20,13 @@ import scio
 
 STEP = "aggregate"
 FUNCS = ("sum", "mean", "count_nonzero", "var")
+
+
+def majority(values):
+    """A metacell's most common value of a column, ties going to the first in sort order (pandas' mode); missing values
+    do not vote, and a metacell whose cells all lack one gets a missing value."""
+    modes = values.mode()
+    return modes.iat[0] if len(modes) else float("nan")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -91,8 +99,7 @@ def main(argv: list[str] | None = None) -> int:
     summarised = pd.DataFrame(index=names)
     summarised["n_cells"] = obs["metacell"].value_counts().reindex(names).to_numpy()
     for column in carry:
-        # Ties go to the first value in sort order, which is what pandas' mode returns
-        votes = obs.groupby("metacell", observed=True)[column].agg(lambda values: values.mode().iat[0])
+        votes = obs.groupby("metacell", observed=True)[column].agg(majority)
         summarised[column] = votes.reindex(names).to_numpy()
 
     layers = {name: scio.to_cpu(grouped.layers[name]) for name in funcs}

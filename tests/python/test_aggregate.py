@@ -71,6 +71,26 @@ def test_sums_and_means_match_a_grouped_reference(workdir):
     assert manifest_of(out)["n_unassigned"] == 20
 
 
+def test_a_metacell_of_unlabelled_cells_carries_a_missing_label(workdir):
+    # Real annotations leave cells out: a metacell of such cells has no majority, and missing values do not vote
+    base = ad.read_h5ad(RNA)
+    labels = blocks(base.n_obs)
+    mc1 = np.flatnonzero(labels == "mc1")
+    unlabelled = (labels == "mc0") | np.isin(np.arange(base.n_obs), mc1[:30])  # all of mc0, 30 of mc1's 40
+    celltype = base.obs["celltype"].astype("category").mask(unlabelled)
+    base.obs["celltype"] = celltype
+    base.write_h5ad(workdir / "partial.h5ad")
+    write_membership(workdir / "m.csv", np.asarray(base.obs_names), labels)
+
+    assert aggregate("--adata", workdir / "partial.h5ad", "--prefix", "P", "--membership", workdir / "m.csv",
+                     "--carry-obs", "celltype") == 0
+    out = ad.read_h5ad("P.aggregate.h5ad")
+    assert pd.isna(out.obs.loc["mc0", "celltype"])
+    rest = celltype[np.isin(np.arange(base.n_obs), mc1[30:])]
+    assert out.obs.loc["mc1", "celltype"] == rest.mode().iat[0]
+    assert out.obs["celltype"].notna().sum() == out.n_obs - 1
+
+
 def test_the_same_membership_pools_the_sample_s_other_assay(workdir):
     rna, atac = ad.read_h5ad(RNA), ad.read_h5ad(ATAC)
     assert list(rna.obs_names) == list(atac.obs_names), "the test objects are a paired sample"

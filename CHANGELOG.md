@@ -79,6 +79,8 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
 
 ### Fixed
 
+- `cellgeni/scanpy/aggregate`: a metacell made only of cells without a value in a carried column (unannotated cells,
+  under the default carried `celltype`) stopped the task; its value is now missing.
 - SEACells: cells with 7 or more exact copies in the embedding give a zero kernel bandwidth, which fills the kernel
   with NaN and collapses the fit into one metacell. The preflight that adds a small jitter counted stored neighbours,
   which scanpy 1.12 keeps at distance zero, so it never fired; it now counts the copies. A NaN gradient stops the
