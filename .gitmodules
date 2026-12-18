@@ -1,0 +1,3 @@
+[submodule "pipelines/nf-sc-embedding"]
+	path = pipelines/nf-sc-embedding
+	url = https://github.com/cellgeni/nf-sc-embedding
