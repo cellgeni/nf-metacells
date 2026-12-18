@@ -1,0 +1,84 @@
+$schema: https://raw.githubusercontent.com/nextflow-io/schemas/refs/heads/main/module/v1/schema.json
+name: cellgeni/metacells/plot
+version: 1.0.0
+kind: Process
+description: >
+  Metacells drawn on a UMAP of the cells, one PNG per membership and a side-by-side comparison when there are
+  several. Cells are small points coloured by an obs column; each metacell is a larger point at the mean UMAP
+  position of its cells, sized by its cell count and coloured by its majority label. The UMAP is given or computed
+  once from the embedding the methods ran on, so every membership is drawn on the same layout.
+keywords:
+  - metacells
+  - single-cell
+  - visualisation
+license: MIT
+authors:
+  - "@claptar"
+maintainers:
+  - "@claptar"
+requires:
+  nextflow: ">=26.10.6"
+tools:
+  - scanpy:
+      description: kNN graph and UMAP of the embedding, and the colour palettes.
+      homepage: https://scanpy.readthedocs.io
+      license:
+        - BSD-3-Clause
+  - matplotlib:
+      description: Draws the figures.
+      homepage: https://matplotlib.org
+      license:
+        - PSF-2.0
+input:
+  - - name: id
+      type: string
+      description: Item id, usually the embedding's (`<sample>.<assay>`); default output prefix.
+    - name: adata
+      type: file
+      description: Base AnnData object, staged under input/; supplies the barcodes, the labels and the embedding.
+      pattern: "*.{h5ad,zarr}"
+    - name: embedding
+      type: file
+      description: "Optional step output holding the embedding (default: the base object)."
+      pattern: "*.{raw,h5ad,zarr}"
+    - name: embedding_key
+      type: string
+      description: "Optional element key of the embedding (default obsm/X_pca)."
+    - name: umap
+      type: file
+      description: >
+        Optional object or step output with a 2-D UMAP of the same cells; without it the UMAP is computed from the
+        embedding.
+      pattern: "*.{raw,h5ad,zarr}"
+    - name: umap_key
+      type: string
+      description: "Optional element key of the UMAP (default obsm/X_umap)."
+    - name: memberships
+      type: file
+      description: "The methods' membership tables: barcode,metacell (an empty metacell means unassigned)."
+      pattern: "*.csv"
+    - name: names
+      type: list
+      description: A name per membership, in the same order (the method); it names the figure.
+    - name: output_prefix
+      type: string
+      description: Optional output prefix (default id).
+output:
+  - - name: id
+      type: string
+      description: Item id.
+    - name: plots
+      type: file
+      description: >
+        `<prefix>.<name>.metacells.png` per membership and, with more than one, `<prefix>.compare.metacells.png`.
+      pattern: "*.metacells.png"
+topics:
+  - - name: process
+      type: string
+      description: versions topic, the process name.
+    - name: tool
+      type: string
+      description: versions topic, `scanpy`.
+    - name: version
+      type: string
+      description: versions topic, the scanpy version.
