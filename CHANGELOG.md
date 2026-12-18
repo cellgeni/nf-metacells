@@ -5,8 +5,33 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
 
 ## [Unreleased]
 
+### Added
+
+- `--seacells_fw exact|incremental` picks the SEACells Frank-Wolfe updates (below). Default `exact`.
+- SEACells logs one line per iteration (RSS and seconds) as it goes, so a killed task shows how far it got, and
+  `<prefix>.seacells.json` gains `n_iterations`, `fw`, `refresh` and `timings` (kernel, archetypes, fit and each
+  iteration, in seconds).
+
+### Changed
+
+- `cellgeni/seacells` 2.1.0: a faster fit with upstream SEACells' results. A and B keep at most 50 non-zeros per
+  column, so the matrix products skip the zeros, and they run on every core.
+  - `exact` (the default) keeps upstream's operations and their order: A, B, the RSS and the labels are identical to
+    upstream bit for bit, by construction.
+  - `incremental` also carries the gradients' products forward between steps instead of recomputing them. It
+    takes upstream's steps except at exact ties, which upstream breaks by the rounding of its BLAS products;
+    there it can pick the other vertex, and the fit continues on a different, equally valid path (one cell in
+    one of the 20k-cell test runs).
+  - Per iteration at 55k cells on 16 CPU cores: upstream 23–26 min, `exact` 40–56 s, `incremental` 5–9 s.
+  - On a GPU the kernel and the initial archetypes are built on the CPU and the updates run in float64, so the GPU
+    gives the CPU's partition instead of a different one.
+
 ### Fixed
 
+- SEACells: cells with 7 or more exact copies in the embedding give a zero kernel bandwidth, which fills the kernel
+  with NaN and collapses the fit into one metacell. The preflight that adds a small jitter counted stored neighbours,
+  which scanpy 1.12 keeps at distance zero, so it never fired; it now counts the copies. A NaN gradient stops the
+  fit with an error.
 - `--gpu_gmem` given on the command line was read as text, so the first GPU request asked for `"40000" + 0` =
   400000 MB, which no GPU has; it is now read as a number.
 
