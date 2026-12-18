@@ -137,7 +137,7 @@ record MethodFiles { id; sample; method; files }                    // extras a 
   | 55k (739) | 41–48 | – | 7.9 | 4.6 GB | 25 min |
   | 115k (1,540) | 304–1,256 (390 on a quiet node) | 80 (A100) | 122 | 15 GB | 3.8 h |
   | 231k (3,080) | 2,120–3,212 | 223 (H100) | 611 | 54 GB | 26 h |
-  | 346k (4,603) | 6,128 | 540 (H100) | 2,330 | 115 GB | 60 h |
+  | 346k (4,603) | 4,817–12,912 | 540 (H100) | 2,330 | 118 GB | 60 h |
 
   The CPU times follow n³ up to 115k and vary up to 4× with the node's load; a GPU's do not. The L40S is weak in
   float64, the fit's precision: 1.5× an A100's time at 115k cells, 2.7× an H100's at 231k and 4.3× at 346k, so use
