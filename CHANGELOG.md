@@ -27,6 +27,12 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
     gives the CPU's partition instead of a different one.
   - The input record takes an optional `meta`, passed through to the output unchanged, for a pipeline config to
     route or size the task on.
+- `--gpu_steps auto` sends SEACells to a GPU only from `--seacells_gpu_cells` cells (default 100,000, counted at
+  75 cells per metacell, since an iteration costs cells × metacells²). Smaller fits stay on the CPU, where they take
+  up to 2–3 h, and skip the GPU queue. The workflow reads each object's cell count with the nf-anndata plugin
+  (0.5.5, the first to read `.zarr`).
+- SEACells asks for memory by its cells and metacells (12 dense cells × metacells float64 matrices, at least 8 GB)
+  instead of a fixed 64 GB, which a 300k-cell fit outgrows.
 
 ### Fixed
 

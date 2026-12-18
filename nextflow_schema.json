@@ -350,7 +350,14 @@
           "default": "none",
           "pattern": "^(none|auto|all|(normalizetotal|log1p|hvg|scale|pca|neighbors|tfidf|lsi|spectral|seacells|hmetacells|aggregate)(,(normalizetotal|log1p|hvg|scale|pca|neighbors|tfidf|lsi|spectral|seacells|hmetacells|aggregate))*)$",
           "description": "Steps that run on a GPU: none, auto, all, or a comma-separated list.",
-          "help_text": "`auto` picks the steps that gain most from a GPU (neighbors, lsi, spectral, seacells, hmetacells); the others are seconds either way and would only pay the GPU queue wait. Steps without a GPU path always run on CPU. GPU steps need an A100 or H100 (CUDA 12)."
+          "help_text": "`auto` picks the steps that gain most from a GPU (neighbors, lsi, spectral, hmetacells, and seacells from `--seacells_gpu_cells`); the others are seconds either way and would only pay the GPU queue wait. Steps without a GPU path always run on CPU. GPU steps need an A100 or H100 (CUDA 12)."
+        },
+        "seacells_gpu_cells": {
+          "type": "integer",
+          "default": 100000,
+          "minimum": 0,
+          "description": "With `--gpu_steps auto`, SEACells runs on a GPU from this many cells.",
+          "help_text": "A SEACells iteration costs cells × metacells², so the count is scaled to 75 cells per metacell: 60k cells in metacells of 30 count as 110k. Fits have converged in 23-44 iterations; at 100k cells an iteration takes about 250 s on 16 CPU cores and 50 s on an A100, so a CPU fit takes 1.5-3 h (up to twice that on a loaded node) against 20-40 min on the GPU, plus its queue wait. From about 150k cells a CPU fit risks the normal queue's 12 h limit."
         },
         "gpuqueue": {
           "type": "string",

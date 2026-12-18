@@ -4,6 +4,7 @@ include { INGEST } from '../subworkflows/local/ingest'
 include { REPRESENT_RNA } from '../subworkflows/local/represent_rna'
 include { REPRESENT_ATAC } from '../subworkflows/local/represent_atac'
 include { SEACELLS } from '../modules/cellgeni/seacells'
+include { anndata } from 'plugin/nf-anndata'
 include { HMETACELLS } from '../modules/cellgeni/hmetacells'
 include { SCANPY_AGGREGATE } from '../modules/cellgeni/scanpy/aggregate'
 include { ANNDATA_ASSEMBLE } from '../modules/cellgeni/anndata/assemble'
@@ -60,11 +61,13 @@ workflow METACELLS {
                                     adata: st.adata, embedding: null) }
         )
 
+    // The cell count goes in `meta`, from which conf/base.config sends large SEACells fits to the GPU
     seacells_in = embeddings.filter { _e -> 'seacells' in methods }
     seacells = seacells_in.join(
         SEACELLS(
             seacells_in.map { e -> record(id: e.id, adata: e.adata, embedding: e.embedding,
-                                          embedding_key: e.key, output_prefix: null) }
+                                          embedding_key: e.key, output_prefix: null,
+                                          meta: record(n_obs: cellCount(e.adata))) }
         ),
         by: 'id'
     )
@@ -157,6 +160,18 @@ workflow METACELLS {
     metacells: Channel<Metacells> = metacells
     assembled: Channel<Assembled> = assembled
     extras: Channel<MethodFiles> = extras
+}
+
+// The cells of an AnnData object (.h5ad or .zarr), read from its metadata on the head node by nf-anndata. A stub
+// run has empty placeholders for the objects it would write, so it counts none.
+def cellCount(adata: Path) -> Integer? {
+    if (workflow.stubRun) {
+        return null
+    }
+    def obj = anndata(adata)
+    def n = obj.n_obs
+    obj.close()
+    return n
 }
 
 def basisAssay(s: Sample, preferred: String) -> String {

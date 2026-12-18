@@ -112,6 +112,12 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
   - It reports iterations with `print()`, which a killed job's stdout buffer loses, so the module exports
     `PYTHONUNBUFFERED=1`. Its progress bar of (metacells − waypoints + 10) steps is the greedy archetype
     initialisation, not training, which has no bar.
+  - An iteration costs cells × metacells², about n³ at a fixed metacell size. CPU times vary up to 4× with node
+    load. The fit is float64, in which the L40S (tiger22-inference) is weak, so large fits want A100/H100
+    (`--gpuqueue gpu`); timings in `docs/architecture.md`. `--gpu_steps auto` routes on `meta.n_obs`, which the
+    workflow reads with nf-anndata.
+- nf-anndata reads `n_obs` from an object's metadata on the head node. 0.3.x fails on `.zarr` ("Failed to read
+  from address: 0x0"), hence the 0.5.5 pin. A stub run's objects are empty placeholders, so `cellCount` skips them.
 - snapATAC2's Rust backend takes CSR only: `snap.tl.spectral` on a CSC matrix raises `Cannot convert
   CscMatrix(F64) to DynCsrMatrix`, on big inputs only after an hour or two of work. Real ATAC files are often
   stored CSC (every tic-4677 one is) while the synthetic test data is CSR, so convert before calling it.

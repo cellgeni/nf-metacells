@@ -106,8 +106,8 @@ record MethodFiles { id; sample; method; files }                    // extras a 
   pipeline config adds `-gpu "mode=shared:j_exclusive=yes:gmem=…:num=1"`, the GPU queue and Singularity `--nv`.
 - Farm constraints: driver 550 (CUDA 12.4) → CUDA 12 builds only; rapids-singlecell ≥ 0.15 lacks V100 kernels
   → `gpu_gmem` ≥ 40000 MB so jobs land on A100/H100.
-- `auto` is `neighbors,lsi,spectral,seacells,hmetacells`: the steps whose GPU gain is large and grows with the
-  data. A GPU task waits 12–52 minutes in the farm's `gpu` queue, so a step earns a GPU only when it saves far
+- `auto` is `neighbors,lsi,spectral,hmetacells`, plus `seacells` for large fits: the steps whose GPU gain is
+  large and grows with the data. A GPU task waits 12–52 minutes in the farm's `gpu` queue, so a step earns a GPU only when it saves far
   more than that at scale. Measured on an H100 (synthetic 20k cells × 3000 genes, 20k × 50k peaks) and on
   tic-4677 (6–9k cells × 36.6k genes, 1.3–9.1k × 1.15M peaks):
 
@@ -126,6 +126,24 @@ record MethodFiles { id; sample; method; files }                    // extras a 
   Of those five, only `neighbors` is not wired: it has a module but no caller, because `hmetacells` builds its
   per-group graphs itself. `lsi`, `spectral`, `seacells` and `hmetacells` all respond to `--gpu_steps`. `--gpu_steps all` is a trap: the four RNA steps then spend 6 h 15 of queue wait between them and a
   20-minute CPU run does not finish in 1 h 30.
+- SEACells goes to the GPU by size: under `auto`, from `--seacells_gpu_cells` (100k) cells. The workflow reads each
+  object's cell count with nf-anndata (on the head node, from the file's metadata) into the record's `meta.n_obs`,
+  and the `process_gpu` settings read it. A fit's iteration costs cells × metacells² (dense n·k² products), so the
+  count is scaled to 75 cells per metacell first; the memory request follows the dense cells × metacells matrices
+  (12 of them in float64, at least 8 GB). Seconds per iteration of the `exact` fit, 16 cores, `.dev/seacells-fit`:
+
+  | cells (metacells) | CPU | A100 | L40S | CPU memory | 35 iterations on CPU |
+  |---|---|---|---|---|---|
+  | 55k (739) | 41–48 | – | 7.9 | 4.6 GB | 25 min |
+  | 115k (1,540) | 304–1,256 (390 on a quiet node) | 80 | 122 | 15 GB | 3.8 h |
+  | 231k (3,080) | 2,120–3,212 | – | 611 | 54 GB | 26 h |
+  | 346k (4,603) | 6,128 | – | 2,330 | 115 GB | 60 h |
+
+  The CPU times follow n³ up to 115k and vary up to 4× with the node's load; a GPU's do not. The L40S is weak in
+  float64, the fit's precision, so use A100/H100 (`--gpuqueue gpu`). Setup (kernel and initial archetypes) takes
+  1–4 min up to 346k cells. Fits have converged in 23–44 iterations (`--seacells_max_iter` 50), so 100k cells is
+  1.5–3 h on a quiet CPU node and 20–40 min on an A100, and from about 150k a CPU fit risks the normal queue's
+  12 h limit.
 - One module per step costs about 20 s of scheduling and 1.5 GB of I/O per sample over the RNA chain (each step
   re-reads ~300 MB and writes ~220 MB). Against a method step of 19–43 minutes that is noise, so the RNA steps
   stay separate; fusing them would only pay off if they ran on a GPU, which these timings say they should not.
