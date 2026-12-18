@@ -148,9 +148,10 @@ record DatasetResult { DatasetRow's fields; copy?; metacells? }                 
 
   The CPU times follow n³ up to 115k and vary up to 4× with the node's load; a GPU's do not. The L40S is weak in
   float64, the fit's precision: 1.5× an A100's time at 115k cells, 2.7× an H100's at 231k and 4.3× at 346k, so use
-  A100/H100 (`--gpu_queue gpu`). Setup (kernel and initial archetypes) takes 1–4 min up to 346k cells. Fits have
-  converged in 23–44 iterations (`--seacells_max_iter` 50), so 100k cells is 1.5–3 h on a quiet CPU node and 20–40 min
-  on an A100, and from about 150k a CPU fit risks the normal queue's 12 h limit.
+  A100/H100 (`--gpu_queue gpu`). Setup (kernel and initial archetypes) takes 1–4 min up to 346k cells. The fits in
+  `.dev/seacells-fit` converged in 23–44 iterations, but two real fits (55k and 115k cells) used all 50 of
+  `--seacells_max_iter` without converging: 36 min on 16 CPU cores and 67 min on an A100. So 100k cells is 1.5–3.5 h on
+  a quiet CPU node and 20–45 min on an A100, and from about 150k a CPU fit risks the normal queue's 12 h limit.
 
 ## Outputs
 
