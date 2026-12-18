@@ -44,7 +44,7 @@ def step(method: str):
 
 
 def write_base(path: str, embedding: np.ndarray, obs: dict) -> None:
-    """A base object holding the embedding in obsm/X_pca, which is where a step output would put it."""
+    """A base object holding the embedding in obsm/X_pca."""
     n_obs = embedding.shape[0]
     ad.AnnData(
         np.zeros((n_obs, 1), dtype=np.float32),

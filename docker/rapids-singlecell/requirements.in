@@ -1,4 +1,4 @@
-# GPU scverse stack: the GPU paths of scanpy/*, atac/*, snapatac2/spectral, hmetacells, aggregate.
+# GPU scverse stack: the GPU paths of hmetacells and scanpy/aggregate.
 # CUDA 12 builds only: the farm driver is 550 (CUDA 12.4). RAPIDS as in the seacells GPU image.
 rapids-singlecell-cu12[rapids]==0.18.1
 cudf-cu12==26.6.*
