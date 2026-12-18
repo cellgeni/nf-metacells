@@ -1,0 +1,2 @@
+# The default runs sheet (--runs) of an ATAC-only samplesheet: nf-sc-embedding's LSI (assets/runs.yml has both modalities)
+- route: atac:lsi

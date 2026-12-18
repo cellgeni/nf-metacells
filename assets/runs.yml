@@ -1,0 +1,6 @@
+# The default runs sheet (--runs) of a samplesheet with both modalities: one embedding of each, with nf-sc-embedding's
+# parameters. The methods run on the gex PCA (--membership_modality gex), and on the ATAC LSI of datasets without
+# gex. A samplesheet of one modality takes runs_gex.yml or runs_atac.yml, since nf-sc-embedding refuses a route that
+# no row has an input for. Format: https://cellgeni.github.io/nf-sc-embedding/reference/runs-sheet/
+- route: gex:pca
+- route: atac:lsi

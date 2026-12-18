@@ -2,25 +2,42 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/cellgeni/nf-metacells/main/nextflow_schema.json",
   "title": "cellgeni/nf-metacells pipeline parameters",
-  "description": "Metacells (SEACells, hierarchical) from scRNA-seq and scATAC-seq AnnData",
+  "description": "Metacells (SEACells, hierarchical) from scRNA-seq, scATAC-seq and multiome AnnData, on embeddings from nf-sc-embedding",
   "type": "object",
   "$defs": {
     "input_output_options": {
       "title": "Input/output options",
       "type": "object",
       "fa_icon": "fas fa-terminal",
-      "required": ["input"],
+      "description": "The samplesheet and runs sheet, or the embeddings sheet, and where the results go.",
       "properties": {
         "input": {
           "type": "string",
           "format": "file-path",
+          "schema": "pipelines/nf-sc-embedding/assets/schema_input.json",
           "exists": true,
-          "mimetype": "text/csv",
-          "pattern": "^\\S+\\.csv$",
-          "schema": "assets/schema_input.json",
-          "description": "Samplesheet: one row per sample with columns id, rna, atac and metadata.",
-          "help_text": "rna and atac take an .h5ad or .zarr store, a 10x .h5 file or a 10x mtx folder; every sample needs at least one of them. A multiome .h5 may be given for both: each assay keeps its own feature type. metadata is an optional per-sample CSV with a barcode column.",
+          "pattern": "^\\S+\\.(csv|tsv|ya?ml|json)$",
+          "description": "Samplesheet (nf-sc-embedding's): id, dataset, gex, atac, metadata, split_by. Or give --embeddings instead.",
+          "help_text": "Rows with the same `dataset` are pooled into one dataset; a row without one is a dataset of its own. gex and atac take an .h5ad or .zarr store, a 10x .h5 file or a 10x mtx folder; every row needs at least one. metadata is a CSV of cell annotations with a barcode column. A sample listed in several datasets is ingested once. split_by cuts a one-row dataset into one dataset per value of an obs column.",
           "fa_icon": "fas fa-file-csv"
+        },
+        "embeddings": {
+          "type": "string",
+          "format": "file-path",
+          "schema": "pipelines/nf-sc-embedding/assets/schema_embeddings.json",
+          "exists": true,
+          "pattern": "^\\S+\\.(csv|tsv|ya?ml|json)$",
+          "description": "Start from existing embeddings instead of --input and --runs: dataset, modality, run, key, embeddings, adata, and optionally route, dir and params (nf-sc-embedding's embeddings sheet).",
+          "help_text": "Each row is obsm[key] of the file `embeddings` (an .h5ad or .zarr, e.g. a slim object of embeddings), an embedding named `run` of the dataset <name>.<modality> whose counts object is `adata`. Embeddings hold the dataset's cells, matched by name. params gives the run's parameters (key=value pairs joined by ';'), which the listings show as in a full run. A previous run's index/embeddings.csv works as it is, parameters included. UMAPs, figures and the slim objects are made as in a full run. A previous nf-metacells or nf-sc-embedding result's index/embeddings.csv reruns the methods without computing the embeddings again.",
+          "fa_icon": "fas fa-file-csv"
+        },
+        "runs": {
+          "type": "string",
+          "format": "file-path",
+          "exists": true,
+          "pattern": "^\\S+\\.(ya?ml|json)$",
+          "description": "Runs sheet (YAML/JSON): the embeddings to compute from --input. Default: assets/runs.yml (gex PCA, ATAC LSI).",
+          "help_text": "One entry per route: `route`, an optional `name` and `datasets` (glob patterns of dataset names), `normalize`, `select` and `select_on` (the steps before the embedding, defaults per route), and step parameters by their pipeline names. A list value is a grid axis (the entry runs the cartesian product), a scalar is fixed, a missing key takes the pipeline parameter. See https://cellgeni.github.io/nf-sc-embedding/reference/runs-sheet/."
         },
         "outdir": {
           "type": "string",
@@ -32,18 +49,16 @@
         "publish_mode": {
           "type": "string",
           "default": "copy",
-          "enum": ["copy", "copyNoFollow", "link", "move", "rellink", "symlink"],
+          "enum": [
+            "copy",
+            "copyNoFollow",
+            "link",
+            "move",
+            "rellink",
+            "symlink"
+          ],
           "description": "How outputs are published to the output directory.",
           "fa_icon": "fas fa-copy"
-        },
-        "cell_metadata": {
-          "type": "string",
-          "format": "file-path",
-          "exists": true,
-          "pattern": "^\\S+\\.csv$",
-          "description": "Cell metadata CSV for all samples: barcode and sample_id columns plus annotations.",
-          "help_text": "Rows of each sample are joined to its obs; cells without metadata are dropped. A sample's own metadata file (samplesheet metadata column) is used instead when given.",
-          "fa_icon": "fas fa-table"
         },
         "barcode_column": {
           "type": "string",
@@ -52,14 +67,14 @@
         },
         "barcode_delimiter": {
           "type": "string",
-          "description": "Rename barcodes to <barcode><delimiter><sample id>, keeping the originals in obs['barcode'].",
-          "help_text": "Makes barcodes unique across samples and adds a `sample` obs column."
+          "description": "Rename barcodes to <barcode><delimiter><sample id> at ingest, and add the batch column.",
+          "help_text": "Makes barcodes unique across samples, so samples that share barcodes can be pooled. Barcodes change once, at ingest, so every dataset refers to the same cell names. The original names are kept in the obs column --original_names_key."
         },
-        "rna_counts_key": {
+        "gex_counts_key": {
           "type": "string",
           "default": "X",
           "pattern": "^(X|raw/X|layers/[^/]+)$",
-          "description": "Where the RNA counts are: X, layers/<name> or raw/X."
+          "description": "Where the RNA counts are: X, layers/<name> or raw/X. They must be whole numbers."
         },
         "atac_counts_key": {
           "type": "string",
@@ -67,17 +82,33 @@
           "pattern": "^(X|raw/X|layers/[^/]+)$",
           "description": "Where the ATAC counts are: X, layers/<name> or raw/X."
         },
-        "allow_dtype_change": {
-          "type": "boolean",
-          "description": "Accept a categorical obs column losing its type when attaching metadata.",
-          "help_text": "Without it the run stops instead of changing the column type."
+        "batch_key": {
+          "type": "string",
+          "default": "sample",
+          "description": "obs column holding the batch: integration, batch-aware scores and the default plot colour.",
+          "help_text": "Pooling adds it with the samplesheet ids, unless every pooled object already has it. A dataset with one batch value gets no scib scores."
+        },
+        "label_key": {
+          "type": "string",
+          "default": "celltype",
+          "description": "obs column holding cell labels: the colour of the figures, the purity the evaluation reports, and carried onto the metacell objects. Datasets without it are evaluated without purity."
+        },
+        "multiome_mode": {
+          "type": "string",
+          "default": "shared",
+          "enum": [
+            "shared",
+            "independent",
+            "all"
+          ],
+          "description": "Datasets and samples with both modalities: embed gex and atac on the cells they share (shared), each on its own cells (independent), or both (all).",
+          "help_text": "Applies only to a dataset or sample whose rows give both gex and atac. shared puts the runs of both modalities, on the cells they share, in its folder; independent puts each modality's runs, on its own cells, in <folder>/gex and <folder>/atac; all does both. shared needs every sample of such a dataset to give both modalities; all leaves the others out of the shared cells, with a warning. A dataset or sample with one modality runs on its own cells in its folder, whatever the mode."
         }
       }
     },
     "method_options": {
       "title": "Methods",
       "type": "object",
-      "fa_icon": "fas fa-object-group",
       "properties": {
         "methods": {
           "type": "string",
@@ -85,12 +116,16 @@
           "pattern": "^(seacells|hmetacells)(,(seacells|hmetacells))*$",
           "description": "Metacell methods to run, comma-separated: seacells, hmetacells."
         },
-        "membership_assay": {
+        "membership_modality": {
           "type": "string",
-          "default": "rna",
-          "enum": ["rna", "atac"],
-          "description": "Assay that drives membership in samples with both RNA and ATAC.",
-          "help_text": "A sample with one assay always uses that one."
+          "default": "gex",
+          "enum": [
+            "gex",
+            "atac",
+            "all"
+          ],
+          "description": "Modality whose embeddings the methods run on: gex, atac, or all of them.",
+          "help_text": "A dataset name without that modality uses the one it has. With a multiome dataset's shared cells (--multiome_mode shared, the default), the memberships label the cells of both modalities, and each is summed over both modalities' counts."
         },
         "metacell_size": {
           "type": "integer",
@@ -102,26 +137,26 @@
           "type": "string",
           "description": "obs column to build metacells within, e.g. cell types (required by hmetacells)."
         },
-        "eval_labels": {
-          "type": "string",
-          "description": "obs column whose purity the evaluation step reports; also carried onto the metacell object."
-        },
-        "assemble": {
-          "type": "boolean",
-          "default": true,
-          "description": "Write the final object of each assay: a copy of it with its step outputs and the sample's membership columns."
+        "seed": {
+          "type": "integer",
+          "default": 0,
+          "description": "Random seed of the methods, the figures and nf-sc-embedding's embeddings and UMAPs."
         },
         "plot": {
           "type": "boolean",
           "default": true,
-          "description": "Draw every method's metacells on a UMAP of the sample's cells, coloured by --eval_labels.",
-          "help_text": "One figure per method, plus a side-by-side comparison when several methods ran, in `<sample>/plots/`. The UMAP is computed from the embedding the methods ran on."
+          "description": "Draw every method's metacells on the UMAP of the embedding they ran on, coloured by --label_key.",
+          "help_text": "One figure per method, plus a side-by-side comparison when several methods ran, in `<dir>/plots/`, named after the run."
         },
-        "aggregate_assays": {
+        "aggregate_modalities": {
           "type": "string",
           "default": "all",
-          "enum": ["all", "membership"],
-          "description": "Assays of a sample to sum over its membership: all of them (paired cells pooled consistently) or only the assay the membership was built on, for a sample whose assays are not the same cells."
+          "enum": [
+            "all",
+            "membership",
+            "none"
+          ],
+          "description": "Datasets to sum each membership over: every dataset of its folder (all; a shared folder holds both modalities of the same cells), its own (membership), or none."
         },
         "aggregate_funcs": {
           "type": "string",
@@ -131,141 +166,28 @@
         },
         "aggregate_carry_obs": {
           "type": "string",
-          "description": "obs columns carried onto the metacell object by majority vote (default: --constrain_by and --eval_labels)."
+          "description": "obs columns carried onto the metacell object by majority vote (default: --constrain_by and --label_key)."
         }
       }
     },
-    "representation_options": {
-      "title": "Representation",
+    "output_options": {
+      "title": "Output objects",
       "type": "object",
-      "fa_icon": "fas fa-project-diagram",
-      "description": "The embedding of the membership assay that the methods build metacells on: PCA for RNA; LSI or a spectral embedding for ATAC; or one already in the object.",
       "properties": {
-        "embedding_key": {
-          "type": "string",
-          "description": "obsm key of an embedding already in the object, e.g. X_pca (skips the representation steps)."
-        },
-        "normalize_target_sum": {
-          "type": "number",
-          "default": 10000.0,
-          "exclusiveMinimum": 0,
-          "description": "Total counts per cell after normalisation (RNA)."
-        },
-        "hvg_flavor": {
-          "type": "string",
-          "default": "seurat",
-          "enum": ["seurat", "cell_ranger", "seurat_v3", "seurat_v3_paper"],
-          "description": "Highly variable gene method (RNA); the seurat_v3 flavours read the counts."
-        },
-        "hvg_n_top_genes": {
-          "type": "integer",
-          "default": 2000,
-          "minimum": 2,
-          "description": "Number of highly variable genes (RNA)."
-        },
-        "hvg_batch_key": {
-          "type": "string",
-          "description": "obs column: select highly variable genes within each batch, then merge (RNA)."
-        },
-        "pca_n_comps": {
-          "type": "integer",
-          "default": 50,
-          "minimum": 2,
-          "description": "Number of principal components (RNA)."
-        },
-        "pca_scale": {
-          "type": "boolean",
-          "default": false,
-          "description": "Scale the highly variable genes to unit variance (clipped at 10) before PCA (RNA)."
-        },
-        "atac_embedding": {
-          "type": "string",
-          "default": "lsi",
-          "enum": ["lsi", "spectral"],
-          "description": "ATAC embedding: TF-IDF + LSI (as muon) or snapATAC2's spectral embedding of selected features."
-        },
-        "tfidf_scale_factor": {
-          "type": "number",
-          "default": 10000.0,
-          "exclusiveMinimum": 0,
-          "description": "Multiplies the term frequencies before their log (ATAC, lsi)."
-        },
-        "lsi_n_comps": {
-          "type": "integer",
-          "default": 50,
-          "minimum": 2,
-          "description": "Number of LSI components (ATAC, lsi)."
-        },
-        "lsi_drop_first": {
-          "type": "boolean",
-          "default": false,
-          "description": "Drop the first LSI component, which mostly tracks sequencing depth (ATAC, lsi)."
-        },
-        "select_n_features": {
-          "type": "integer",
-          "default": 500000,
-          "minimum": 2,
-          "description": "Number of most accessible features to select (ATAC, spectral)."
-        },
-        "select_filter_lower_quantile": {
-          "type": "number",
-          "default": 0.005,
-          "minimum": 0,
-          "maximum": 1,
-          "description": "Drop this quantile of the least accessible features first (ATAC, spectral)."
-        },
-        "select_filter_upper_quantile": {
-          "type": "number",
-          "default": 0.005,
-          "minimum": 0,
-          "maximum": 1,
-          "description": "Drop this quantile of the most accessible features first (ATAC, spectral)."
-        },
-        "spectral_n_comps": {
-          "type": "integer",
-          "default": 30,
-          "minimum": 2,
-          "description": "Number of spectral components; fewer are kept when eigenvalues are not positive (ATAC, spectral)."
-        },
-        "spectral_distance_metric": {
-          "type": "string",
-          "default": "cosine",
-          "enum": ["cosine", "jaccard"],
-          "description": "Similarity of the spectral embedding; jaccard is quadratic in cells, use it with spectral_sample_size."
-        },
-        "spectral_sample_size": {
-          "type": "number",
-          "exclusiveMinimum": 0,
-          "description": "Nystrom landmark cells for the spectral embedding: a count, or a fraction up to 1 (CPU only)."
-        },
-        "spectral_weighted_by_sd": {
+        "assemble": {
           "type": "boolean",
           "default": true,
-          "description": "Scale spectral eigenvectors by the square root of their eigenvalues, dropping non-positive ones."
-        },
-        "seed": {
-          "type": "integer",
-          "default": 0,
-          "description": "Random seed of PCA and the spectral embedding."
-        },
-        "output_mode": {
-          "type": "string",
-          "default": "raw",
-          "enum": ["raw", "slim", "attach"],
-          "description": "Step outputs: raw directories laid out like the AnnData store, slim objects, or full copies.",
-          "help_text": "raw writes one file per element (.npy, .npz/.mtx, .csv, .json) and a manifest; slim writes an object with only the new elements; attach writes the whole object again for every step."
+          "description": "Write each dataset's metacells object: its counts, its embeddings and UMAPs, and one obs column per membership of its folder (<run>_<method>).",
+          "help_text": "Published as `<dir>/<dataset>.metacells.h5ad`, in place of the copy of the counts object."
         },
         "adata_format": {
           "type": "string",
           "default": "h5ad",
-          "enum": ["h5ad", "zarr"],
-          "description": "Object format of slim and attach step outputs."
-        },
-        "sparse_format": {
-          "type": "string",
-          "default": "npz",
-          "enum": ["npz", "mtx"],
-          "description": "Sparse matrix files in raw step outputs."
+          "enum": [
+            "h5ad",
+            "zarr"
+          ],
+          "description": "Format of the metacells objects and the aggregated metacells."
         }
       }
     },
@@ -287,7 +209,7 @@
         },
         "seacells_convergence_epsilon": {
           "type": "number",
-          "default": 0.00001,
+          "default": 1e-05,
           "exclusiveMinimum": 0,
           "description": "Convergence threshold, relative to the initial residual sum of squares."
         },
@@ -310,9 +232,19 @@
         "seacells_fw": {
           "type": "string",
           "default": "exact",
-          "enum": ["exact", "incremental"],
+          "enum": [
+            "exact",
+            "incremental"
+          ],
           "description": "Frank-Wolfe updates of the SEACells fit: exact (upstream's arithmetic, bitwise) or incremental (carried-forward products, faster).",
           "help_text": "`exact` gives upstream SEACells' A, B, RSS and labels bit for bit, by construction. `incremental` is several times faster and takes upstream's steps except at exact ties, which upstream breaks by the rounding of its matrix products: there it can pick the other vertex, and the fit may then follow a different, equally valid path (see the seacells module README)."
+        },
+        "seacells_gpu_cells": {
+          "type": "integer",
+          "default": 100000,
+          "minimum": 0,
+          "description": "Under auto, SEACells runs on a GPU from this many cells.",
+          "help_text": "A SEACells iteration costs cells × metacells², so the count is scaled to 75 cells per metacell: 60k cells in metacells of 30 count as 110k. Fits have converged in 23-44 iterations; at 100k cells an iteration takes about 250 s on 16 CPU cores and 50 s on an A100, so a CPU fit takes 1.5-3 h (up to twice that on a loaded node) against 20-40 min on the GPU, plus its queue wait. From about 150k cells a CPU fit risks the normal queue's 12 h limit."
         }
       }
     },
@@ -334,7 +266,10 @@
         "hmetacells_method": {
           "type": "string",
           "default": "louvain",
-          "enum": ["louvain", "paris"],
+          "enum": [
+            "louvain",
+            "paris"
+          ],
           "description": "Hierarchical clustering method."
         },
         "hmetacells_n_neighbors": {
@@ -345,41 +280,68 @@
         }
       }
     },
-    "gpu_options": {
-      "title": "GPU",
+    "engine_options": {
+      "title": "Compute engine",
       "type": "object",
-      "fa_icon": "fas fa-microchip",
-      "description": "Which steps run on a GPU, and how GPU jobs are requested from LSF.",
       "properties": {
-        "gpu_steps": {
+        "engine": {
           "type": "string",
-          "default": "none",
-          "pattern": "^(none|auto|all|(normalizetotal|log1p|hvg|scale|pca|neighbors|tfidf|lsi|spectral|seacells|hmetacells|aggregate)(,(normalizetotal|log1p|hvg|scale|pca|neighbors|tfidf|lsi|spectral|seacells|hmetacells|aggregate))*)$",
-          "description": "Steps that run on a GPU: none, auto, all, or a comma-separated list.",
-          "help_text": "`auto` picks the steps that gain most from a GPU (neighbors, lsi, spectral, hmetacells, and seacells from `--seacells_gpu_cells`); the others are seconds either way and would only pay the GPU queue wait. Steps without a GPU path always run on CPU. GPU steps need an A100 or H100 (CUDA 12)."
+          "default": "auto",
+          "enum": [
+            "cpu",
+            "gpu",
+            "auto"
+          ],
+          "description": "Where GPU-capable steps run: cpu, gpu, or auto (per step, the measured winner).",
+          "help_text": "For nf-sc-embedding's steps, auto puts lsi, spectral, neighbors and umap on the GPU and pca on the CPU. For the methods, auto puts hmetacells on the GPU, SEACells from --seacells_gpu_cells, and the aggregation on the CPU. --seacells_engine, --hmetacells_engine and --aggregate_engine override it. GPU steps need an A100 or H100 (CUDA 12)."
         },
-        "seacells_gpu_cells": {
-          "type": "integer",
-          "default": 100000,
-          "minimum": 0,
-          "description": "With `--gpu_steps auto`, SEACells runs on a GPU from this many cells.",
-          "help_text": "A SEACells iteration costs cells × metacells², so the count is scaled to 75 cells per metacell: 60k cells in metacells of 30 count as 110k. Fits have converged in 23-44 iterations; at 100k cells an iteration takes about 250 s on 16 CPU cores and 50 s on an A100, so a CPU fit takes 1.5-3 h (up to twice that on a loaded node) against 20-40 min on the GPU, plus its queue wait. From about 150k cells a CPU fit risks the normal queue's 12 h limit."
+        "seacells_engine": {
+          "type": "string",
+          "enum": [
+            "cpu",
+            "gpu",
+            "auto"
+          ],
+          "description": "Engine of SEACells, overriding --engine."
         },
-        "gpuqueue": {
+        "hmetacells_engine": {
+          "type": "string",
+          "enum": [
+            "cpu",
+            "gpu",
+            "auto"
+          ],
+          "description": "Engine of hmetacells (its kNN graph), overriding --engine."
+        },
+        "aggregate_engine": {
+          "type": "string",
+          "enum": [
+            "cpu",
+            "gpu",
+            "auto"
+          ],
+          "description": "Engine of the aggregation, overriding --engine."
+        }
+      }
+    },
+    "sanger_options": {
+      "title": "Sanger farm (-profile sanger)",
+      "type": "object",
+      "fa_icon": "fas fa-server",
+      "properties": {
+        "gpu_queue": {
           "type": "string",
           "default": "gpu",
-          "description": "LSF queue for GPU jobs."
+          "description": "LSF queue of GPU tasks: gpu, tiger22-inference or cub22-inference (the last two with --costcode s4690)."
         },
         "gpu_gmem": {
           "type": "integer",
           "default": 40000,
-          "minimum": 40000,
-          "description": "GPU memory (MB) requested per GPU job; 8000 MB more on each retry.",
-          "help_text": "40000 MB or more keeps jobs on A100/H100 GPUs: the CUDA 12 RAPIDS builds have no kernels for the farm's V100s."
+          "description": "GPU memory (MB) requested per GPU task; 8000 more on each retry. >= 40000 keeps RAPIDS jobs off V100s."
         },
         "costcode": {
           "type": "string",
-          "description": "LSF project (-G) for GPU jobs, needed on some queues."
+          "description": "LSF cost code (-G) for GPU queues that need one: s4690 for tiger22-inference and cub22-inference."
         }
       }
     },
@@ -389,7 +351,10 @@
       "fa_icon": "fas fa-file-import",
       "properties": {
         "help": {
-          "type": ["boolean", "string"],
+          "type": [
+            "boolean",
+            "string"
+          ],
           "description": "Show the main parameters, or one parameter's details with --help <param>.",
           "hidden": true
         },
@@ -402,12 +367,29 @@
     }
   },
   "allOf": [
-    { "$ref": "#/$defs/input_output_options" },
-    { "$ref": "#/$defs/method_options" },
-    { "$ref": "#/$defs/representation_options" },
-    { "$ref": "#/$defs/seacells_options" },
-    { "$ref": "#/$defs/hmetacells_options" },
-    { "$ref": "#/$defs/gpu_options" },
-    { "$ref": "#/$defs/generic_options" }
+    {
+      "$ref": "#/$defs/input_output_options"
+    },
+    {
+      "$ref": "#/$defs/method_options"
+    },
+    {
+      "$ref": "#/$defs/output_options"
+    },
+    {
+      "$ref": "#/$defs/seacells_options"
+    },
+    {
+      "$ref": "#/$defs/hmetacells_options"
+    },
+    {
+      "$ref": "#/$defs/engine_options"
+    },
+    {
+      "$ref": "#/$defs/sanger_options"
+    },
+    {
+      "$ref": "#/$defs/generic_options"
+    }
   ]
 }
