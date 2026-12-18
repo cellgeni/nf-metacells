@@ -73,7 +73,7 @@ cells = ad.AnnData(np.zeros((n_cells, 1), dtype=np.float32), obsm={"X_pca": embe
 check("neighbors", lambda: rsc.pp.neighbors(cells, n_neighbors=15, use_rep="X_pca"))
 adata.obs["metacell"] = pd.Categorical(labels.astype(str))
 check("to_gpu", lambda: rsc.get.anndata_to_GPU(adata))
-check("aggregate_sum", lambda: rsc.get.aggregate(adata, by="metacell", func="sum") and None)
+check("aggregate_sum", lambda: rsc.get.aggregate(adata, by="metacell", func="sum", return_sparse=True) and None)
 
 
 def sknetwork():
