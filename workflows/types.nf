@@ -50,6 +50,14 @@ record Membership {
     membership: Path
 }
 
+// The figures of one embedding: every method's metacells on one UMAP of its cells; id = <sample>.<assay>
+record Plots {
+    id: String
+    sample: String
+    assay: String
+    plots: Set<Path>
+}
+
 // The metrics of one method run, a row per metacell; id = <sample>.<assay>.<method>
 record Metrics {
     id: String

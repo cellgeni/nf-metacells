@@ -53,6 +53,7 @@ Paths may be absolute or relative to the launch directory.
 | `--aggregate_funcs` | `sum` | Aggregations of each metacell's counts (`sum`, `mean`, `count_nonzero`, `var`); the first becomes `X`, the rest layers |
 | `--aggregate_carry_obs` | `--constrain_by`, `--eval_labels` | obs columns carried onto the metacell object by majority vote |
 | `--assemble` | `true` | Write each assay's final object: a copy of it with its step outputs and one obs column per method |
+| `--plot` | `true` | Draw every method's metacells on a UMAP of the sample's cells, coloured by `--eval_labels` |
 | `--embedding_key` | – | obsm key of an existing embedding to use instead of computing one |
 | `--atac_embedding` | `lsi` | ATAC embedding: `lsi` (TF-IDF + LSI, as muon) or `spectral` (snapATAC2) |
 | `--hvg_n_top_genes`, `--pca_n_comps`, `--lsi_n_comps`, `--spectral_n_comps` | 2000, 50, 50, 30 | Embedding sizes |
@@ -94,12 +95,15 @@ results/
 │   │                                   <sample>.<assay>.seacells.<summed>.aggregate.h5ad (metacells x features),
 │   │                                   one per assay of the sample
 │   ├── hmetacells/                     the same files for the hierarchical method
+│   ├── plots/                          <sample>.<assay>.<method>.metacells.png: each method's metacells on a UMAP
+│   │                                   of the cells, and <sample>.<assay>.compare.metacells.png side by side
 │   └── <sample>.<assay>.assemble.h5ad  the final object: the ingested object with its step outputs written in
 │                                       and one obs column per method run of the sample
 ├── assembled.csv                       one row per sample and assay, with the final object's path
 ├── memberships.csv                     one row per sample and method, with the membership table's path
 ├── metacells.csv                       one row per sample, method and assay, with the aggregated object's path
 ├── metrics.csv                         one row per sample and method, with the per-metacell metrics' path
+├── plots.csv                           one row per sample and embedding, with the figures' paths
 ├── ingested.csv                        one row per AnnData written under ingest/
 ├── representations.csv                 one row per representation step output
 └── pipeline_info/                      run reports and software versions

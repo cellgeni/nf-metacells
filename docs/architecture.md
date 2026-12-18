@@ -53,6 +53,7 @@ registry.nextflow.io.
 | hmetacells | per-group kNN + sknetwork hierarchy | per-group kNN on GPU | `membership` |
 | scanpy/aggregate | `sc.get.aggregate` | `rsc.get.aggregate` | `metacells` |
 | metacells/evaluate | QC metrics | – | `metrics` |
+| metacells/plot | UMAP of the embedding (`sc.pp.neighbors`, `sc.tl.umap`) + matplotlib | – | `plots` |
 | anndata/assemble | copy base once, write elements | – | `final` |
 
 ## Records
@@ -67,6 +68,7 @@ record Metrics     { id; sample; assay; method; metrics }           // its per-m
 record Metacells   { id; sample; basis; assay; method; metacells }  // one aggregated metacell object
 record Assembled   { id; sample; assay; assembled }                 // one assay's final object
 record MethodFiles { id; sample; method; files }                    // extras a method writes
+record Plots       { id; sample; assay; plots }                     // every method's metacells on a UMAP
 ```
 
 - Every channel item has a unique `id`, built from the sample: `S1.rna` for an assay state and its final object,
@@ -172,5 +174,5 @@ Labels have two roles: `--constrain_by` (build metacells within groups) and `--e
 | 3 | Containers, GPU plumbing, shared I/O helper | done: CPU images from Seqera Containers (Wave), CUDA images on quay.io |
 | 4 | Representation modules (CPU + GPU) | done: the v1 methods read the computed embedding until phase 5; CPU/GPU parity within thresholds on an H100, and the timings above set `--gpu_steps auto` |
 | 5 | SEACells/hmetacells 2.0, aggregate, evaluate, assemble | done: both methods are 2.0 and read the embedding step output, so the assemble bridge is gone; `scanpy/aggregate` sums each membership over every assay of the sample, `metacells/evaluate` scores each partition in the embedding it was built in, and `anndata/assemble` writes each assay's final object |
-| 6 | Registry publishing, docs, first calendar release | docs and release `26-336` done; publishing the 16 modules to the `cellgeni` namespace is outstanding |
+| 6 | Registry publishing, docs, first calendar release | docs and release `26-336` done; publishing the 17 modules to the `cellgeni` namespace is outstanding |
 | 7 | New methods: k-means, MetaQ, SuperCell, MC2, mcRigor, EpiCarousel, LSMetacell | – |

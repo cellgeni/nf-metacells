@@ -7,6 +7,10 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
 
 ### Added
 
+- `cellgeni/metacells/plot` 1.0.0 draws metacells on a UMAP of the cells: one figure per method, and one with the
+  methods side by side, with each metacell at the mean position of its cells, sized by its cell count and coloured
+  by their majority label. The pipeline runs it per sample, on the embedding the methods ran on, into
+  `<sample>/plots/`; `--plot false` skips it.
 - `--seacells_fw exact|incremental` picks the SEACells Frank-Wolfe updates (below). Default `exact`.
 - SEACells logs one line per iteration (RSS and seconds) as it goes, so a killed task shows how far it got, and
   `<prefix>.seacells.json` gains `n_iterations`, `fw`, `refresh` and `timings` (kernel, archetypes, fit and each

@@ -111,6 +111,12 @@
           "default": true,
           "description": "Write the final object of each assay: a copy of it with its step outputs and the sample's membership columns."
         },
+        "plot": {
+          "type": "boolean",
+          "default": true,
+          "description": "Draw every method's metacells on a UMAP of the sample's cells, coloured by --eval_labels.",
+          "help_text": "One figure per method, plus a side-by-side comparison when several methods ran, in `<sample>/plots/`. The UMAP is computed from the embedding the methods ran on."
+        },
         "aggregate_assays": {
           "type": "string",
           "default": "all",

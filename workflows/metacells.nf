@@ -9,8 +9,9 @@ include { HMETACELLS } from '../modules/cellgeni/hmetacells'
 include { SCANPY_AGGREGATE } from '../modules/cellgeni/scanpy/aggregate'
 include { ANNDATA_ASSEMBLE } from '../modules/cellgeni/anndata/assemble'
 include { METACELLS_EVALUATE } from '../modules/cellgeni/metacells/evaluate'
+include { METACELLS_PLOT } from '../modules/cellgeni/metacells/plot'
 include { Sample; AssayState; StepOutput; Embedding; Membership; Metrics; Metacells; Assembled;
-          MethodFiles } from './types'
+          MethodFiles; Plots } from './types'
 
 /*
  * Ingest every assay of each sample, compute the embedding of the sample's membership assay (the
@@ -36,6 +37,7 @@ workflow METACELLS {
     atac_counts_key: String
     aggregate_assays: String
     assemble: Boolean
+    plot: Boolean
 
     main:
     ingest = INGEST(samples, cell_metadata, barcode_delimiter)
@@ -114,6 +116,27 @@ workflow METACELLS {
                                           files: [r.metrics_summary]) }
         )
 
+    // One plot task per embedding draws every method's metacells on one UMAP of its cells, computed once there.
+    // As for the assembly below, the memberships are collected and each embedding takes its own.
+    plot_in = embeddings.filter { _e -> plot }
+        .combine(memberships.collect())
+        .map { e, found ->
+            def mine = found.findAll { m -> m.sample == e.sample && m.assay == e.assay }
+                .toSorted { a, b -> a.method <=> b.method }
+            record(id: e.id, sample: e.sample, assay: e.assay, adata: e.adata, embedding: e.embedding, key: e.key,
+                   memberships: mine.collect { m -> m.membership }.toList(),
+                   names: mine.collect { m -> m.method }.toList())
+        }
+        .filter { p -> !p.names.isEmpty() }
+    plots = plot_in.join(
+        METACELLS_PLOT(
+            plot_in.map { p -> record(id: p.id, adata: p.adata, embedding: p.embedding, embedding_key: p.key,
+                                      umap: null, umap_key: null, memberships: p.memberships, names: p.names,
+                                      output_prefix: null) }
+        ),
+        by: 'id'
+    ).map { p -> record(id: p.id, sample: p.sample, assay: p.assay, plots: p.plots) }
+
     // One metacell object per membership and assay of the sample, so paired cells are pooled consistently.
     // `combine` has no record-keyed form -- its `by` takes tuple indices -- so the product is filtered on sample.
     targets = runs.combine(ingest.states)
@@ -160,6 +183,7 @@ workflow METACELLS {
     metacells: Channel<Metacells> = metacells
     assembled: Channel<Assembled> = assembled
     extras: Channel<MethodFiles> = extras
+    plots: Channel<Plots> = plots
 }
 
 // The cells of an AnnData object (.h5ad or .zarr), read from its metadata on the head node by nf-anndata. A stub
