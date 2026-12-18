@@ -49,11 +49,12 @@ The step output must hold the same cells as the base object, in the same order.
   recomputing them, which is 5–8 times faster again. A and B are still built from the vertex each step picks, and
   it picks upstream's vertex except at exact ties: two vertices whose gradients are equal in exact arithmetic,
   which upstream decides by how its BLAS product happens to round. There it can pick the other vertex (in the
-  case seen it kept the tie and took the lower index, as argmin does on exact values), and the fit then follows a
-  different, equally valid path. In
-  the tests (400 to 55k cells, CPU and GPU) that happened for one cell in one 20k-cell run, and 18% of the cells
-  then ended in a different metacell than upstream's, at an RSS 0.004% higher. Use `exact` when results must match
-  upstream SEACells. `--refresh <n>` recomputes the carried products every n steps; it does not change this.
+  case traced it kept the tie and took the lower index, as argmin does on exact values). In the tests (400 to 55k
+  cells, CPU and GPU) that happened in two fits. In a 20k-cell fit it then followed a different, equally valid
+  path: 18% of the cells ended in a different metacell than upstream's, at an RSS 0.004% higher. In a 55k-cell
+  fit it was back on upstream's path one iteration later, with upstream's labels. Use `exact` when results must
+  match upstream SEACells. `--refresh <n>` recomputes the carried products every n steps, which sums in yet another
+  order: with `--refresh 10`, two of four 55k-cell fits left upstream's path, one of them for good.
 - `--use-sparse` selects the legacy sparse CPU backend; SEACells refuses to combine it with the unified model, so
   it cannot be given together with an accelerator.
 - GPU: give the task an accelerator (`accelerator = 1`; on LSF also request the GPU, e.g. with clusterOptions).

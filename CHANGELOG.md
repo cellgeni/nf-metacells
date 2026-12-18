@@ -24,8 +24,8 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
     upstream bit for bit, by construction.
   - `incremental` also carries the gradients' products forward between steps instead of recomputing them. It
     takes upstream's steps except at exact ties, which upstream breaks by the rounding of its BLAS products;
-    there it can pick the other vertex, and the fit continues on a different, equally valid path (one cell in
-    one of the 20k-cell test runs).
+    there it can pick the other vertex. In one of five 20k-cell test fits that sent the fit down a different,
+    equally valid path; in one of four 55k-cell fits it was back on upstream's path one iteration later.
   - Per iteration at 55k cells on 16 CPU cores: upstream 23–26 min, `exact` 40–56 s, `incremental` 5–9 s.
   - On a GPU the kernel and the initial archetypes are built on the CPU and the updates run in float64, so the GPU
     gives the CPU's partition instead of a different one.
