@@ -1,0 +1,4 @@
+# The gex test profiles' runs sheet: assets/runs_gex.yml at sizes for the synthetic data
+- route: gex:pca
+  hvg_n_top_genes: 500
+  pca_n_comps: 30

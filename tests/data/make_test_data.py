@@ -25,7 +25,8 @@ Outputs (all small enough to commit):
     metadata.csv          barcode,sample_id,annotation,cluster for S1/S2; drops ~10% of S1 cells,
                           adds 3 barcodes absent from the data
     metadata_S2.csv       the S2 rows of metadata.csv without the sample_id column (per-sample metadata)
-    samplesheet_*.csv     inputs for the test profiles (paths relative to the repository root)
+    samplesheet_*.csv     inputs for the test profiles, in nf-sc-embedding's format (paths relative to the repository
+                          root); embeddings_gex.csv, its embeddings sheet, for test_embeddings
 """
 
 import gzip
@@ -216,11 +217,15 @@ def main(out: Path) -> None:
 
     rel = Path("tests/data")
     sheets = {
-        "samplesheet_rna.csv": "id,rna\nS1,{d}/rna.h5ad\nS2,{d}/rna_s2.h5ad\n",
+        # nf-sc-embedding's samplesheet: each sample on its own (samples/S1, samples/S2) and both pooled (all)
+        "samplesheet_gex.csv": "id,dataset,gex\nS1,,{d}/rna.h5ad\nS2,,{d}/rna_s2.h5ad\nS1,all,{d}/rna.h5ad\nS2,all,{d}/rna_s2.h5ad\n",
         "samplesheet_atac.csv": "id,atac\nS1,{d}/atac.h5ad\n",
-        "samplesheet_paired.csv": "id,rna,atac\nS1,{d}/rna.h5ad,{d}/atac.h5ad\n",
-        "samplesheet_10x.csv": "id,rna,atac\nS1,{d}/multiome/filtered_feature_bc_matrix.h5,{d}/multiome/filtered_feature_bc_matrix.h5\nS2,{d}/rna_mtx,\n",
-        "samplesheet_metadata.csv": "id,rna,metadata\nS1,{d}/rna.h5ad,\nS2,{d}/rna_s2.h5ad,{d}/metadata_S2.csv\n",
+        # S1's cells shared by both modalities in one folder (S1.shared.gex, S1.shared.atac); S2 has gex only
+        "samplesheet_multiome.csv": "id,gex,atac\nS1,{d}/rna.h5ad,{d}/atac.h5ad\nS2,{d}/rna_s2.h5ad,\n",
+        "samplesheet_10x.csv": "id,gex,atac\nS1,{d}/multiome/filtered_feature_bc_matrix.h5,{d}/multiome/filtered_feature_bc_matrix.h5\nS2,{d}/rna_mtx,\n",
+        # nf-sc-embedding's embeddings sheet: the PCA of each sample's slim object
+        "embeddings_gex.csv": "dataset,modality,run,key,embeddings,adata\n"
+        "S1.gex,gex,pca,X_pca,{d}/rna.embeddings.h5ad,{d}/rna.h5ad\nS2.gex,gex,pca,X_pca,{d}/rna_s2.embeddings.h5ad,{d}/rna_s2.h5ad\n",
     }
     for name, text in sheets.items():
         (out / name).write_text(text.format(d=rel))

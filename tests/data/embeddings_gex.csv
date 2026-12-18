@@ -1,0 +1,3 @@
+dataset,modality,run,key,embeddings,adata
+S1.gex,gex,pca,X_pca,tests/data/rna.embeddings.h5ad,tests/data/rna.h5ad
+S2.gex,gex,pca,X_pca,tests/data/rna_s2.embeddings.h5ad,tests/data/rna_s2.h5ad

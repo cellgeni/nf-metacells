@@ -1,0 +1,5 @@
+id,dataset,gex
+S1,,tests/data/rna.h5ad
+S2,,tests/data/rna_s2.h5ad
+S1,all,tests/data/rna.h5ad
+S2,all,tests/data/rna_s2.h5ad
