@@ -3,8 +3,9 @@ name: cellgeni/scanpy/aggregate
 version: 1.2.0
 kind: Process
 description: >
-  Aggregate the cells of each metacell into one object (metacells x features), summed with scanpy's get.aggregate
-  on CPU and with rapids-singlecell when the task has an accelerator. The membership table is the method's
+  Aggregate the cells of each metacell into one object (metacells x features, float32; sparse CSR when the counts
+  are sparse), summed as a sparse indicator matrix product on CPU and with rapids-singlecell's sparse aggregate
+  when the task has an accelerator. The membership table is the method's
   barcode,metacell contract, so the same module aggregates any method's output, and any object whose cells it
   names -- a membership from one assay pools the same cells in the sample's other assays. Unassigned cells are
   left out and obs keeps each metacell's cell count.
@@ -21,9 +22,9 @@ maintainers:
 requires:
   nextflow: ">=26.10.6"
 tools:
-  - scanpy:
-      description: Single-cell analysis in Python; sums the groups on CPU.
-      homepage: https://scanpy.readthedocs.io
+  - scipy:
+      description: Sparse matrices in Python; sums the groups on CPU as an indicator matrix product.
+      homepage: https://scipy.org
       license:
         - BSD-3-Clause
   - rapids-singlecell:
@@ -64,9 +65,9 @@ output:
     - name: metacells
       type: file
       description: >
-        `<prefix>.aggregate.<h5ad|zarr>`: metacells x features, X holding the first --funcs aggregation and the
-        rest as layers, obs holding n_cells and the carried columns, and uns['nf_metacells']['aggregate'] the
-        parameters, cell counts and tool versions.
+        `<prefix>.aggregate.<h5ad|zarr>`: metacells x features in float32 (sparse CSR when the counts are sparse),
+        X holding the first --funcs aggregation and the rest as layers, obs holding n_cells and the carried
+        columns, and uns['nf_metacells']['aggregate'] the parameters, cell counts and tool versions.
       pattern: "*.aggregate.*"
 topics:
   - - name: process
@@ -74,7 +75,7 @@ topics:
       description: versions topic, the process name.
     - name: tool
       type: string
-      description: versions topic, `scanpy` or `rapids-singlecell`.
+      description: versions topic, `scipy` or `rapids-singlecell`.
     - name: version
       type: string
       description: versions topic, the tool version.

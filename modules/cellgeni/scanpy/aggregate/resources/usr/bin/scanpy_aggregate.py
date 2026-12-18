@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Aggregate the cells of each metacell into one object: `<prefix>.aggregate.<h5ad|zarr>` (metacells x features).
 
-Sums a metacell's cells with scanpy's `get.aggregate` on CPU and rapids-singlecell's with --gpu; --funcs asks for
-mean, count_nonzero or var as well, the first of them becoming X and the rest layers. The membership table is the
-method's contract (`barcode,metacell`, an empty metacell meaning unassigned): its barcodes are matched to the
-object's obs names, cells that are unassigned or absent from it are left out, and the new obs holds the number of
-cells behind each metacell and the majority value of every --carry-obs column the object has (missing for a
-metacell none of whose cells has a value): one such setting serves every modality of a dataset, so columns this
-object lacks are skipped. This writes a new object with its
-own cells, so it attaches nothing to the input.
+Sums a metacell's cells as the product of a metacells x cells indicator matrix with the counts on CPU, and with
+rapids-singlecell's `get.aggregate` (sparse output) with --gpu; --funcs asks for mean, count_nonzero or var as
+well, the first of them becoming X and the rest layers. Sparse counts give CSR results that never pass through a
+dense metacells x features array (ATAC bins would make that tens of GB), dense counts dense ones; both are written
+in float32. The membership table is the method's contract (`barcode,metacell`, an empty metacell meaning
+unassigned): its barcodes are matched to the object's obs names, cells that are unassigned or absent from it are
+left out, and the new obs holds the number of cells behind each metacell and the majority value of every
+--carry-obs column the object has (missing for a metacell none of whose cells has a value): one such setting serves
+every modality of a dataset, so columns this object lacks are skipped. This writes a new object with its own cells,
+so it attaches nothing to the input.
 """
 
 import argparse
@@ -27,6 +29,64 @@ def majority(values):
     do not vote, and a metacell whose cells all lack one gets a missing value."""
     modes = values.mode()
     return modes.iat[0] if len(modes) else float("nan")
+
+
+def group_stats(counts, codes, n_groups: int, funcs: list[str]) -> dict:
+    """Each group's sum, mean, count of non-zero values and variance (1 degree of freedom) per feature, in float64.
+
+    All four are products of the groups x cells indicator matrix with the counts (or their squares, or their non-zero
+    pattern), which keep sparse counts sparse; the variance is E[x²] - E[x]², scaled by n / (n - 1).
+    """
+    import numpy as np
+    import scipy.sparse as sp
+
+    sparse = sp.issparse(counts)
+    data = counts.astype(np.float64)
+    indicator = sp.csr_matrix((np.ones(codes.size), (codes, np.arange(codes.size))), shape=(n_groups, codes.size))
+    n = np.bincount(codes, minlength=n_groups).astype(np.float64)
+
+    def rows_times(factors, matrix):
+        return sp.diags(factors) @ matrix
+
+    total = indicator @ data
+    stats = {"sum": total}
+    if "mean" in funcs:
+        stats["mean"] = rows_times(1 / n, total)
+    if "count_nonzero" in funcs:
+        if sparse:
+            nonzero = data.copy()
+            nonzero.data = (nonzero.data != 0).astype(np.float64)
+        else:
+            nonzero = (data != 0).astype(np.float64)
+        stats["count_nonzero"] = indicator @ nonzero
+    if "var" in funcs:
+        squares = indicator @ (data.power(2) if sparse else data**2)
+        spread = squares - rows_times(1 / n, total.power(2) if sparse else total**2)
+        stats["var"] = rows_times(np.divide(1, n - 1, out=np.zeros_like(n), where=n > 1), spread)
+    return {name: stats[name] for name in funcs}
+
+
+def finish(name: str, matrix, n_cells):
+    """One aggregation as it is written: float32, CSR without stored zeros when sparse. A metacell of one cell has no
+    variance: its row is 0 (a sparse matrix cannot hold scanpy's NaN in its implicit entries), and E[x²] - E[x]² a
+    hair below zero is 0."""
+    import numpy as np
+    import scipy.sparse as sp
+
+    if not sp.issparse(matrix):
+        matrix = np.array(matrix, dtype=np.float64)
+        if name == "var":
+            matrix[np.asarray(n_cells) <= 1] = 0
+            np.maximum(matrix, 0, out=matrix)
+        return matrix.astype(np.float32)
+    matrix = sp.csr_matrix(matrix, dtype=np.float64)
+    if name == "var":
+        row = np.repeat(np.arange(matrix.shape[0]), np.diff(matrix.indptr))
+        matrix.data[(np.asarray(n_cells) <= 1)[row]] = 0
+        np.maximum(matrix.data, 0, out=matrix.data)
+    matrix = matrix.astype(np.float32)
+    matrix.eliminate_zeros()
+    return matrix
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -81,28 +141,35 @@ def main(argv: list[str] | None = None) -> int:
     for key in reader.base.keys():
         if key.startswith("var/"):
             var[key.split("/", 1)[1]] = np.asarray(pd.Series(reader.read(key)))
-    cells = ad.AnnData(X=counts[keep].astype(np.float32), obs=obs, var=var)
+    matrix = counts[keep].astype(np.float32)
 
     if args.gpu:
+        import warnings
+
         scio.gpu_init()
         import rapids_singlecell as rsc
 
-        scio.check_nnz(cells.X)
-        cells.X = scio.to_gpu(cells.X)
-        grouped = rsc.get.aggregate(cells, by="metacell", func=funcs)
+        scio.check_nnz(matrix)
+        cells = ad.AnnData(X=scio.to_gpu(matrix), obs=obs[["metacell"]], var=var)
+        # Its sparse output leaves a one-cell metacell's variance at 0 and warns; finish() makes that the rule
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message="Sparse output cannot represent")
+            grouped = rsc.get.aggregate(cells, by="metacell", func=funcs, return_sparse=True)
+        names = np.asarray(grouped.obs_names)
+        layers = {name: scio.to_cpu(grouped.layers[name]) for name in funcs}
     else:
-        import scanpy as sc
+        # Groups in sorted order, as scanpy's and rapids-singlecell's get.aggregate give them
+        groups = pd.Categorical(obs["metacell"])
+        names = np.asarray(groups.categories)
+        layers = group_stats(matrix, np.asarray(groups.codes), len(names), funcs)
 
-        grouped = sc.get.aggregate(cells, by="metacell", func=funcs)
-
-    names = np.asarray(grouped.obs_names)
     summarised = pd.DataFrame(index=names)
     summarised["n_cells"] = obs["metacell"].value_counts().reindex(names).to_numpy()
     for column in carry:
         votes = obs.groupby("metacell", observed=True)[column].agg(majority)
         summarised[column] = votes.reindex(names).to_numpy()
 
-    layers = {name: scio.to_cpu(grouped.layers[name]) for name in funcs}
+    layers = {name: finish(name, value, summarised["n_cells"]) for name, value in layers.items()}
     metacells = ad.AnnData(
         X=layers[funcs[0]],
         obs=summarised,
@@ -118,7 +185,7 @@ def main(argv: list[str] | None = None) -> int:
             "n_cells": int(keep.sum()),
             "n_unassigned": int((~keep).sum()),
             "n_metacells": int(metacells.n_obs),
-            "versions": scio.versions("anndata", "scanpy", "rapids-singlecell-cu12"),
+            "versions": scio.versions("anndata", "scipy", "rapids-singlecell-cu12"),
         })
     }
 

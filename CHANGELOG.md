@@ -76,6 +76,11 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
   to 2–3 h, and skip the GPU queue. The cell count comes from nf-sc-embedding's datasets.
 - SEACells asks for memory by its cells and metacells (12 dense cells × metacells float64 matrices, at least 8 GB)
   instead of a fixed 64 GB, which a 300k-cell fit outgrows.
+- `cellgeni/scanpy/aggregate` 1.2.0 writes float32, and sparse counts give a sparse (CSR) object instead of a dense
+  float64 one: on CPU each aggregation is a product of a metacells × cells indicator matrix with the counts, on GPU
+  rapids-singlecell's sparse aggregate. A 55k-cell ATAC aggregate (739 metacells, 2.3M bins) shrinks from 14 GB to
+  1.2 GB and its task's peak memory from 15.7 GB to 5.7 GB, where the task asks for 16 GB. A metacell
+  of one cell has a variance of 0 instead of NaN, and the `versions` topic names scipy on CPU.
 
 ### Fixed
 

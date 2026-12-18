@@ -127,8 +127,8 @@ results/
 │   ├── metacells/<run>.<method>/       <dataset>.<run>.membership.csv (barcode,metacell),
 │   │                                   <dataset>.<run>.<method>.json (the method's summary),
 │   │                                   <dataset>.<run>.<method>.evaluate.csv and .json (metrics per metacell), and
-│   │                                   <dataset>.<run>.<method>.<modality>.aggregate.h5ad (metacells x features),
-│   │                                   one per dataset of the folder
+│   │                                   <dataset>.<run>.<method>.<modality>.aggregate.h5ad (metacells x features,
+│   │                                   float32, sparse CSR for sparse counts), one per dataset of the folder
 │   └── plots/                          <run>.<method>.metacells.png: each method's metacells on the run's UMAP,
 │                                       <run>.compare.metacells.png side by side; nf-sc-embedding's UMAP figures
 ├── index/                              datasets.csv (each dataset's object: its metacells object, or its counts),

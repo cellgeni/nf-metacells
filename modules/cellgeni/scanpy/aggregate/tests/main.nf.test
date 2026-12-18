@@ -36,8 +36,9 @@ nextflow_process {
                 { assert process.success },
                 { assert out.name == 'S1.gex.aggregate.zarr' },
                 { assert process.out[0][0].meta.engine == 'cpu' },
-                // X is the first --funcs aggregation, the rest are layers
+                // X is the first --funcs aggregation, the rest are layers; sparse counts give a sparse (CSR) X
                 { assert file("${out}/X").isDirectory() },
+                { assert file("${out}/X/indptr").exists() },
                 { assert file("${out}/layers/mean").isDirectory() },
                 { assert !file("${out}/layers/sum").exists() },
                 // obs carries the cell count and the majority celltype, var the genes of the input

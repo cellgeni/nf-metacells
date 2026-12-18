@@ -71,6 +71,49 @@ def test_sums_and_means_match_a_grouped_reference(workdir):
     assert manifest_of(out)["n_unassigned"] == 20
 
 
+@pytest.mark.parametrize("dense", [False, True], ids=["sparse", "dense"])
+def test_every_aggregation_matches_scanpy_in_the_counts_format(workdir, dense):
+    # Sparse counts stay sparse (CSR), dense ones dense, all in float32. A metacell of one cell has no variance:
+    # scanpy gives NaN, which a sparse matrix cannot hold in its implicit entries, so its row is 0 here
+    import warnings
+
+    import scanpy as sc
+
+    funcs = ["sum", "mean", "count_nonzero", "var"]
+    base = ad.read_h5ad(RNA)
+    assert sp.issparse(base.X), "the test object holds sparse counts"
+    counts = np.asarray(base.X.todense(), dtype=np.float32)
+    if dense:
+        base.X = counts
+    base.write_h5ad(workdir / "base.h5ad")
+    labels = blocks(base.n_obs).astype(object)
+    labels[380] = "single"  # one of the unassigned cells becomes a metacell of its own
+    write_membership(workdir / "m.csv", np.asarray(base.obs_names), labels)
+
+    assert aggregate("--adata", workdir / "base.h5ad", "--prefix", "F", "--membership", workdir / "m.csv",
+                     "--funcs", ",".join(funcs)) == 0
+    out = ad.read_h5ad("F.aggregate.h5ad")
+    written = {"sum": out.X, **{name: out.layers[name] for name in funcs[1:]}}
+    for name, matrix in written.items():
+        assert sp.issparse(matrix) != dense and matrix.dtype == np.float32, name
+        assert dense or matrix.format == "csr", name
+
+    keep = labels != ""
+    cells = ad.AnnData(counts[keep], obs=pd.DataFrame({"metacell": labels[keep].astype(str)},
+                                                      index=np.asarray(base.obs_names)[keep]))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # the one-cell metacell's undefined variance
+        reference = sc.get.aggregate(cells, by="metacell", func=funcs)
+    assert list(out.obs_names) == list(reference.obs_names)
+    single = list(out.obs_names).index("single")
+    assert np.isnan(reference.layers["var"][single]).all()
+    for name, matrix in written.items():
+        expected = np.nan_to_num(reference.layers[name], nan=0.0)
+        got = matrix.toarray() if sp.issparse(matrix) else matrix
+        np.testing.assert_allclose(got, expected, rtol=1e-5, atol=1e-6, err_msg=name)
+    assert out.obs.loc["single", "n_cells"] == 1
+
+
 def test_a_metacell_of_unlabelled_cells_carries_a_missing_label(workdir):
     # Real annotations leave cells out: a metacell of such cells has no majority, and missing values do not vote
     base = ad.read_h5ad(RNA)
