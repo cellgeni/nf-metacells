@@ -136,11 +136,12 @@ record MethodFiles { id; sample; method; files }                    // extras a 
   |---|---|---|---|---|---|
   | 55k (739) | 41–48 | – | 7.9 | 4.6 GB | 25 min |
   | 115k (1,540) | 304–1,256 (390 on a quiet node) | 80 | 122 | 15 GB | 3.8 h |
-  | 231k (3,080) | 2,120–3,212 | – | 611 | 54 GB | 26 h |
+  | 231k (3,080) | 2,120–3,212 | 223 | 611 | 54 GB | 26 h |
   | 346k (4,603) | 6,128 | – | 2,330 | 115 GB | 60 h |
 
   The CPU times follow n³ up to 115k and vary up to 4× with the node's load; a GPU's do not. The L40S is weak in
-  float64, the fit's precision, so use A100/H100 (`--gpuqueue gpu`). Setup (kernel and initial archetypes) takes
+  float64, the fit's precision: 1.5× an A100's time at 115k cells and 2.7× at 231k, so use A100/H100
+  (`--gpuqueue gpu`). Setup (kernel and initial archetypes) takes
   1–4 min up to 346k cells. Fits have converged in 23–44 iterations (`--seacells_max_iter` 50), so 100k cells is
   1.5–3 h on a quiet CPU node and 20–40 min on an A100, and from about 150k a CPU fit risks the normal queue's
   12 h limit.
