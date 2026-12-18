@@ -1,16 +1,16 @@
 $schema: https://raw.githubusercontent.com/nextflow-io/schemas/refs/heads/main/module/v1/schema.json
-name: cellgeni/anndata/assemble
-version: 1.1.0
+name: cellgeni/metacells/assemble
+version: 1.0.0
 kind: Process
 description: >
-  Assembles a base AnnData object and step outputs (raw directories, slim or full objects) into one object: a copy of
-  the base with every element of the step outputs written into it, and their manifests in uns['nf_metacells']. One
-  obs column can be written per table of barcodes, which is how a method's membership becomes a column of the
-  object.
+  Assembles a dataset's metacells object: a copy of its counts object with the elements of other objects of the same
+  cells that it lacks, such as nf-sc-embedding's slim object of embeddings, and one obs column per table of barcodes,
+  which is how each method's membership becomes a column of the object.
 keywords:
   - anndata
   - h5ad
   - zarr
+  - metacells
   - single-cell
 license: MIT
 authors:
@@ -31,12 +31,14 @@ input:
       description: Item id; default output prefix.
     - name: adata
       type: file
-      description: Base AnnData object, staged under input/.
+      description: The counts object, staged under input/.
       pattern: "*.{h5ad,zarr}"
     - name: sources
       type: file
-      description: "Step outputs to add, in order (later ones win); may be empty."
-      pattern: "*.{raw,h5ad,zarr}"
+      description: >
+        Objects whose elements to add, in order (later ones win); may be empty. They must hold the same cells as
+        adata, and the same features unless they have none (a slim object).
+      pattern: "*.{h5ad,zarr}"
     - name: obs_columns
       type: string
       description: Optional names of the obs columns to write from obs_tables, in the same order.
@@ -55,8 +57,8 @@ output:
       description: Item id.
     - name: assembled
       type: file
-      description: The assembled object, `<prefix>.assemble.h5ad` or `.zarr`.
-      pattern: "*.assemble.{h5ad,zarr}"
+      description: The metacells object, `<prefix>.metacells.h5ad` or `.zarr`.
+      pattern: "*.metacells.{h5ad,zarr}"
 topics:
   - - name: process
       type: string

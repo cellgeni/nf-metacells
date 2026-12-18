@@ -7,11 +7,11 @@ any method's partition. All the memberships of one embedding go into one task, w
 nextflow.enable.types = true
 include { METACELLS_PLOT } from 'cellgeni/metacells/plot'
 
-METACELLS_PLOT(channel.of(record(id: 'S1.rna', adata: file('S1_rna.h5ad'),
-                                 embedding: file('S1.rna.pca.raw'), embedding_key: 'obsm/X_pca',
-                                 umap: null, umap_key: null,
-                                 memberships: [file('seacells/S1.rna.membership.csv'),
-                                               file('hmetacells/S1.rna.membership.csv')],
+METACELLS_PLOT(channel.of(record(id: 'S1.gex.pca', adata: file('S1.gex.embeddings.h5ad'),
+                                 embedding: null, embedding_key: 'obsm/X_pca',
+                                 umap: file('S1.gex.embeddings.h5ad'), umap_key: 'obsm/X_umap_pca',
+                                 memberships: [file('seacells/S1.gex.pca.membership.csv'),
+                                               file('hmetacells/S1.gex.pca.membership.csv')],
                                  names: ['seacells', 'hmetacells'], output_prefix: null)))
 ```
 
@@ -21,9 +21,9 @@ METACELLS_PLOT(channel.of(record(id: 'S1.rna', adata: file('S1_rna.h5ad'),
 |---|---|---|
 | `id` | String | Item id, usually the embedding's (`<sample>.<assay>`); default output prefix |
 | `adata` | Path | Base AnnData object (`.h5ad` or `.zarr`), staged under `input/` |
-| `embedding` | Path? | Step output holding the embedding (default: the base object) |
+| `embedding` | Path? | Object holding the embedding, of the same cells (default: `adata`) |
 | `embedding_key` | String? | Element key of the embedding (default `obsm/X_pca`) |
-| `umap` | Path? | Object or step output with a 2-D UMAP of the same cells; without it one is computed |
+| `umap` | Path? | Object with a 2-D UMAP of the same cells; without it one is computed |
 | `umap_key` | String? | Element key of the UMAP (default `obsm/X_umap`) |
 | `memberships` | List<Path> | The methods' `barcode,metacell` tables (staged one per directory, so they may share a name) |
 | `names` | List<String> | A name per membership, in the same order; it names the figure |

@@ -7,9 +7,9 @@ module aggregates any method's output.
 nextflow.enable.types = true
 include { SCANPY_AGGREGATE } from 'cellgeni/scanpy/aggregate'
 
-SCANPY_AGGREGATE(channel.of(record(id: 'S1.rna.seacells', adata: file('S1_rna.h5ad'),
-                                   membership: file('S1.rna.seacells.membership.csv'),
-                                   counts_key: null, output_prefix: null)))
+SCANPY_AGGREGATE(channel.of(record(id: 'S1.gex.pca.seacells', adata: file('S1.gex.h5ad'),
+                                   membership: file('S1.gex.pca.seacells.membership.csv'),
+                                   counts_key: null, output_prefix: null, meta: null)))
 ```
 
 ## Input record
@@ -21,10 +21,11 @@ SCANPY_AGGREGATE(channel.of(record(id: 'S1.rna.seacells', adata: file('S1_rna.h5
 | `membership` | Path | The method's `barcode,metacell` table |
 | `counts_key` | String? | Element to aggregate: `X`, `layers/<name>` or `raw/X` (default `X`) |
 | `output_prefix` | String? | Output prefix (default `id`) |
+| `meta` | Record? | Passed through unchanged; not read by the script, but a pipeline config can route on it (nf-metacells sets `meta.engine`) |
 
 ## Output record
 
-`record(id, metacells)`:
+`record(id, meta, metacells)`:
 
 - `<prefix>.aggregate.<h5ad|zarr>` — metacells x features. `X` holds the first `--funcs` aggregation and any
   further ones become layers; `obs` holds `n_cells` and every `--carry-obs` column; `var` is the features of the
@@ -37,8 +38,8 @@ SCANPY_AGGREGATE(channel.of(record(id: 'S1.rna.seacells', adata: file('S1_rna.h5
   skipped).
 - `ext.adata_format`: `h5ad` (default) or `zarr`.
 - GPU: give the task an accelerator (`accelerator = 1`; on LSF also request the GPU, e.g. with clusterOptions).
-  The GPU path needs an A100 or H100 (CUDA 12). A sparse group-sum is quick on either device, so this step is
-  not in `--gpu_steps auto`.
+  The GPU path needs an A100 or H100 (CUDA 12). A sparse group-sum is quick on either device, so nf-metacells'
+  `--engine auto` keeps it on the CPU.
 
 ## Behaviour worth knowing
 
@@ -48,9 +49,8 @@ SCANPY_AGGREGATE(channel.of(record(id: 'S1.rna.seacells', adata: file('S1_rna.h5
   setting serves every assay.
 - **Unassigned cells are left out.** A cell with an empty `metacell`, or one the table does not mention at all,
   takes no part in any metacell. `uns` records how many there were.
-- **It writes a new object, not a step output.** Its cells are metacells, so there is no raw mode, nothing is
-  attached to the input and nothing is aligned against it. This is the one module whose output has a different
-  `n_obs` from its input.
+- **It writes a new object.** Its cells are metacells, so nothing is attached to the input and nothing is aligned
+  against it. This is the one module whose output has a different `n_obs` from its input.
 - **Counts are cast to float32** before summing, as everywhere else in the pipeline.
 - **A majority vote breaks ties by sort order**, which is what pandas' `mode` returns.
 

@@ -38,7 +38,7 @@ input:
       pattern: "*.{h5ad,zarr}"
     - name: embedding
       type: file
-      description: "Optional step output holding the embedding (default: the base object)."
+      description: "Optional object holding the embedding, of the same cells (default: adata)."
     - name: embedding_key
       type: string
       description: "Optional element key of the embedding (default: obsm/X_pca)."

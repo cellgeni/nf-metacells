@@ -9,7 +9,7 @@ the task has an accelerator, the Frank-Wolfe updates run on the device, in float
 nextflow.enable.types = true
 include { SEACELLS } from 'cellgeni/seacells'
 
-SEACELLS(channel.of(record(id: 'S1.rna', adata: file('S1_rna.h5ad'), embedding: file('S1.pca.raw'),
+SEACELLS(channel.of(record(id: 'S1.gex.pca', adata: file('S1.gex.embeddings.h5ad'), embedding: null,
                            embedding_key: 'obsm/X_pca', output_prefix: null, meta: null)))
 ```
 
@@ -19,12 +19,12 @@ SEACELLS(channel.of(record(id: 'S1.rna', adata: file('S1_rna.h5ad'), embedding: 
 |---|---|---|
 | `id` | String | Item id; default output prefix |
 | `adata` | Path | Base AnnData object (`.h5ad` or `.zarr`), staged under `input/`; supplies the barcodes |
-| `embedding` | Path? | Step output holding the embedding (default: the base object) |
+| `embedding` | Path? | Object holding the embedding, of the same cells (default: `adata`) |
 | `embedding_key` | String? | Element key of the embedding (default `obsm/X_pca`) |
 | `output_prefix` | String? | Output prefix (default `id`) |
 | `meta` | Record? | Passed through unchanged; not read by the script, but a pipeline config can route on it (nf-metacells reads `meta.n_obs`) |
 
-The step output must hold the same cells as the base object, in the same order.
+An `embedding` object must hold the same cells as `adata`, in the same order; it may have no features, as a slim object has none.
 
 ## Output record
 

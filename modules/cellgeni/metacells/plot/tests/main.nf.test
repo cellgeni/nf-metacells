@@ -7,26 +7,15 @@ nextflow_process {
     tag "modules"
     tag "metacells/plot"
 
-    test("two memberships of one embedding on one UMAP") {
+    test("two memberships on the UMAP of a slim object") {
         config "./plot.config"
         setup {
-            run("SCANPY_PCA") {
-                script "../../../scanpy/pca/main.nf"
-                process {
-                    """
-                    input[0] = record(id: 'S1.rna', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
-                                      matrix: null, mask: null, output_prefix: null)
-                    """
-                }
-            }
             run("HMETACELLS") {
                 script "../../../hmetacells/main.nf"
                 process {
                     """
-                    input[0] = SCANPY_PCA.out.map { r ->
-                        record(id: r.id, adata: file("${projectDir}/tests/data/rna.h5ad"), embedding: r.pca,
-                               embedding_key: 'obsm/X_pca', output_prefix: null)
-                    }
+                    input[0] = record(id: 'S1.gex', adata: file("${projectDir}/tests/data/rna.embeddings.h5ad", checkIfExists: true),
+                                      embedding: null, embedding_key: 'obsm/X_pca', output_prefix: null, meta: null)
                     """
                 }
             }
@@ -34,11 +23,12 @@ nextflow_process {
         when {
             process {
                 """
-                // the same table twice under two names: both share the file name S1.rna.membership.csv, as
+                // the same table twice under two names: both share the file name S1.gex.membership.csv, as
                 // two methods' tables do in the pipeline
-                input[0] = SCANPY_PCA.out.join(HMETACELLS.out, by: 'id').map { r ->
-                    record(id: r.id, adata: file("${projectDir}/tests/data/rna.h5ad"), embedding: r.pca,
-                           embedding_key: 'obsm/X_pca', umap: null, umap_key: null,
+                input[0] = HMETACELLS.out.map { r ->
+                    record(id: r.id, adata: file("${projectDir}/tests/data/rna.embeddings.h5ad"), embedding: null,
+                           embedding_key: 'obsm/X_pca', umap: file("${projectDir}/tests/data/rna.embeddings.h5ad"),
+                           umap_key: 'obsm/X_umap_pca',
                            memberships: [r.membership, r.membership], names: ['hmetacells', 'again'],
                            output_prefix: null)
                 }
@@ -50,8 +40,8 @@ nextflow_process {
             def names = out.plots.collect { p -> file(p).name }.toSorted()
             assertAll(
                 { assert process.success },
-                { assert names == ['S1.rna.again.metacells.png', 'S1.rna.compare.metacells.png',
-                                   'S1.rna.hmetacells.metacells.png'] },
+                { assert names == ['S1.gex.again.metacells.png', 'S1.gex.compare.metacells.png',
+                                   'S1.gex.hmetacells.metacells.png'] },
                 // PNG files with a picture in them
                 { assert out.plots.every { p -> file(p).bytes[1..3] == 'PNG'.bytes && file(p).size() > 10000 } }
             )
@@ -63,7 +53,7 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = record(id: 'S1.rna', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
+                input[0] = record(id: 'S1.gex', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
                                   embedding: null, embedding_key: null, umap: null, umap_key: null,
                                   memberships: [file("${projectDir}/tests/data/metadata.csv")], names: ['seacells'],
                                   output_prefix: null)
@@ -72,7 +62,7 @@ nextflow_process {
         }
         then {
             assert process.success
-            assert process.out[0][0].plots.collect { p -> file(p).name } == ['S1.rna.seacells.metacells.png']
+            assert process.out[0][0].plots.collect { p -> file(p).name } == ['S1.gex.seacells.metacells.png']
         }
     }
 }

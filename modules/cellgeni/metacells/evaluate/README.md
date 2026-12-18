@@ -8,9 +8,9 @@ methods on one sample comparable.
 nextflow.enable.types = true
 include { METACELLS_EVALUATE } from 'cellgeni/metacells/evaluate'
 
-METACELLS_EVALUATE(channel.of(record(id: 'S1.rna.seacells', adata: file('S1_rna.h5ad'),
-                                     membership: file('S1.rna.membership.csv'),
-                                     embedding: file('S1.rna.pca.raw'), embedding_key: 'obsm/X_pca',
+METACELLS_EVALUATE(channel.of(record(id: 'S1.gex.pca.seacells', adata: file('S1.gex.embeddings.h5ad'),
+                                     membership: file('S1.gex.pca.membership.csv'),
+                                     embedding: null, embedding_key: 'obsm/X_pca',
                                      output_prefix: null)))
 ```
 
@@ -21,7 +21,7 @@ METACELLS_EVALUATE(channel.of(record(id: 'S1.rna.seacells', adata: file('S1_rna.
 | `id` | String | Item id; default output prefix |
 | `adata` | Path | Base AnnData object (`.h5ad` or `.zarr`), staged under `input/` |
 | `membership` | Path | The method's `barcode,metacell` table |
-| `embedding` | Path? | Step output holding the embedding (default: the base object) |
+| `embedding` | Path? | Object holding the embedding, of the same cells (default: `adata`) |
 | `embedding_key` | String? | Element key of the embedding (default `obsm/X_pca`) |
 | `output_prefix` | String? | Output prefix (default `id`) |
 
@@ -30,7 +30,7 @@ METACELLS_EVALUATE(channel.of(record(id: 'S1.rna.seacells', adata: file('S1_rna.
 `record(id, metrics, summary)`:
 
 - `<prefix>.evaluate.csv` — one row per metacell: `metacell`, `n_cells`, `compactness`, `separation`, and with
-  `--labels` also `label` and `purity`.
+  `--labels` also `label` and `purity` (left out, with a warning, when the object has no such column).
 - `<prefix>.evaluate.json` — `n_cells`, `n_assigned`, `coverage`, `n_metacells`, metacell sizes, the median of
   each metric, the embedding key and its variance, and tool versions.
 

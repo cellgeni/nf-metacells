@@ -10,23 +10,12 @@ nextflow_process {
     test("metrics of a hierarchical partition") {
         config "./evaluate.config"
         setup {
-            run("SCANPY_PCA") {
-                script "../../../scanpy/pca/main.nf"
-                process {
-                    """
-                    input[0] = record(id: 'S1.rna', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
-                                      matrix: null, mask: null, output_prefix: null)
-                    """
-                }
-            }
             run("HMETACELLS") {
                 script "../../../hmetacells/main.nf"
                 process {
                     """
-                    input[0] = SCANPY_PCA.out.map { r ->
-                        record(id: r.id, adata: file("${projectDir}/tests/data/rna.h5ad"), embedding: r.pca,
-                               embedding_key: 'obsm/X_pca', output_prefix: null)
-                    }
+                    input[0] = record(id: 'S1.gex', adata: file("${projectDir}/tests/data/rna.embeddings.h5ad", checkIfExists: true),
+                                      embedding: null, embedding_key: 'obsm/X_pca', output_prefix: null, meta: null)
                     """
                 }
             }
@@ -34,9 +23,9 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = SCANPY_PCA.out.join(HMETACELLS.out, by: 'id').map { r ->
-                    record(id: r.id, adata: file("${projectDir}/tests/data/rna.h5ad"), membership: r.membership,
-                           embedding: r.pca, embedding_key: 'obsm/X_pca', output_prefix: null)
+                input[0] = HMETACELLS.out.map { r ->
+                    record(id: r.id, adata: file("${projectDir}/tests/data/rna.embeddings.h5ad"), membership: r.membership,
+                           embedding: null, embedding_key: 'obsm/X_pca', output_prefix: null)
                 }
                 """
             }
@@ -47,7 +36,7 @@ nextflow_process {
             def summary = new groovy.json.JsonSlurper().parseText(file(out.summary).text)
             assertAll(
                 { assert process.success },
-                { assert file(out.metrics).name == 'S1.rna.evaluate.csv' },
+                { assert file(out.metrics).name == 'S1.gex.evaluate.csv' },
                 // one row per metacell, with the label columns the --labels option adds
                 { assert rows[0] == 'metacell,n_cells,compactness,separation,label,purity' },
                 { assert rows.size() == summary.n_metacells + 1 },
@@ -67,7 +56,7 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = record(id: 'S1.rna', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
+                input[0] = record(id: 'S1.gex', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
                                   membership: file("${projectDir}/tests/data/rna.h5ad"), embedding: null,
                                   embedding_key: null, output_prefix: null)
                 """
@@ -75,7 +64,7 @@ nextflow_process {
         }
         then {
             assert process.success
-            assert file(process.out[0][0].metrics).name == 'S1.rna.evaluate.csv'
+            assert file(process.out[0][0].metrics).name == 'S1.gex.evaluate.csv'
         }
     }
 }

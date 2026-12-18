@@ -18,13 +18,13 @@ process SCANPY_AGGREGATE {
         'community.wave.seqera.io/library/python_pip_scanpy_anndata_pruned:a5329e1ed934ad90'
 
     input:
-    record(id: String, adata: Path, membership: Path, counts_key: String?, output_prefix: String?)
+    record(id: String, adata: Path, membership: Path, counts_key: String?, output_prefix: String?, meta: Record?)
 
     stage:
     stageAs adata, 'input/*'
 
     output:
-    record(id: id, metacells: file("${output_prefix ?: id}.aggregate.*"))
+    record(id: id, meta: meta, metacells: file("${output_prefix ?: id}.aggregate.*"))
 
     topic:
     record(

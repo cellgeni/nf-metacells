@@ -7,7 +7,7 @@ include { SEACELLS } from '../modules/cellgeni/seacells'
 include { anndata } from 'plugin/nf-anndata'
 include { HMETACELLS } from '../modules/cellgeni/hmetacells'
 include { SCANPY_AGGREGATE } from '../modules/cellgeni/scanpy/aggregate'
-include { ANNDATA_ASSEMBLE } from '../modules/cellgeni/anndata/assemble'
+include { METACELLS_ASSEMBLE } from '../modules/cellgeni/metacells/assemble'
 include { METACELLS_EVALUATE } from '../modules/cellgeni/metacells/evaluate'
 include { METACELLS_PLOT } from '../modules/cellgeni/metacells/plot'
 include { Sample; AssayState; StepOutput; Embedding; Membership; Metrics; Metacells; Assembled;
@@ -78,7 +78,7 @@ workflow METACELLS {
     hmetacells = hmetacells_in.join(
         HMETACELLS(
             hmetacells_in.map { e -> record(id: e.id, adata: e.adata, embedding: e.embedding,
-                                            embedding_key: e.key, output_prefix: null) }
+                                            embedding_key: e.key, output_prefix: null, meta: null) }
         ),
         by: 'id'
     )
@@ -149,7 +149,7 @@ workflow METACELLS {
         SCANPY_AGGREGATE(
             targets.map { t -> record(id: t.id, adata: t.adata, membership: t.membership,
                                       counts_key: t.assay == 'rna' ? rna_counts_key : atac_counts_key,
-                                      output_prefix: null) }
+                                      output_prefix: null, meta: null) }
         ),
         by: 'id'
     ).map { t -> record(id: t.id, sample: t.sample, basis: t.basis, assay: t.assay, method: t.method,
@@ -170,7 +170,7 @@ workflow METACELLS {
                    output_prefix: null)
         }
 
-    assembled = ingest.states.join(ANNDATA_ASSEMBLE(to_assemble), by: 'id')
+    assembled = ingest.states.join(METACELLS_ASSEMBLE(to_assemble), by: 'id')
         .map { st -> record(id: st.id, sample: st.sample, assay: st.assay, assembled: st.assembled) }
 
     emit:

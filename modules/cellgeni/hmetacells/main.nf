@@ -16,7 +16,7 @@ process HMETACELLS {
         'community.wave.seqera.io/library/python_pip_scanpy_anndata_pruned:a5329e1ed934ad90'
 
     input:
-    record(id: String, adata: Path, embedding: Path?, embedding_key: String?, output_prefix: String?)
+    record(id: String, adata: Path, embedding: Path?, embedding_key: String?, output_prefix: String?, meta: Record?)
 
     stage:
     stageAs adata, 'input/*'
@@ -24,6 +24,7 @@ process HMETACELLS {
     output:
     record(
         id: id,
+        meta: meta,
         membership: file("${output_prefix ?: id}.membership.csv"),
         summary: file("${output_prefix ?: id}.hmetacells.json")
     )

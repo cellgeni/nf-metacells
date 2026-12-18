@@ -6,8 +6,8 @@ mean, count_nonzero or var as well, the first of them becoming X and the rest la
 method's contract (`barcode,metacell`, an empty metacell meaning unassigned): its barcodes are matched to the
 object's obs names, cells that are unassigned or absent from it are left out, and the new obs holds the number of
 cells behind each metacell and the majority value of every --carry-obs column the object has: one such setting
-serves every assay of a sample, so columns this object lacks are skipped. This writes a new object with its own
-cells, so unlike a representation step it has no raw mode and attaches nothing to the input.
+serves every modality of a dataset, so columns this object lacks are skipped. This writes a new object with its
+own cells, so it attaches nothing to the input.
 """
 
 import argparse

@@ -39,7 +39,7 @@ input:
       pattern: "*.{h5ad,zarr}"
     - name: embedding
       type: file
-      description: "Optional step output holding the embedding (default: the base object)."
+      description: "Optional object holding the embedding, of the same cells (default: adata)."
       pattern: "*.{raw,h5ad,zarr}"
     - name: embedding_key
       type: string
@@ -47,7 +47,7 @@ input:
     - name: umap
       type: file
       description: >
-        Optional object or step output with a 2-D UMAP of the same cells; without it the UMAP is computed from the
+        Optional object with a 2-D UMAP of the same cells; without it the UMAP is computed from the
         embedding.
       pattern: "*.{raw,h5ad,zarr}"
     - name: umap_key

@@ -21,7 +21,7 @@ METHOD = "hmetacells"
 
 
 def neighbor_graph(embedding: np.ndarray, n_neighbors: int, seed: int, use_gpu: bool):
-    """obsp/connectivities for one group, from the same backends as cellgeni/scanpy/neighbors."""
+    """obsp/connectivities for one group: scanpy's pp.neighbors, or rapids-singlecell's with --gpu."""
     import anndata as ad
 
     adata = ad.AnnData(obs={"_": np.zeros(embedding.shape[0])}, obsm={"X_rep": embedding})

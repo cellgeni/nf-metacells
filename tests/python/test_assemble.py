@@ -1,4 +1,4 @@
-"""anndata/assemble: base object + step outputs (raw directories and objects) -> one object with every element."""
+"""metacells/assemble: counts object + objects of the same cells + membership tables -> one metacells object."""
 
 import importlib.util
 import sys
@@ -11,13 +11,15 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "tests/data/rna.h5ad"
+SLIM = ROOT / "tests/data/rna.embeddings.h5ad"
 sys.path.insert(0, str(ROOT / "shared/python"))
 import scio  # noqa: E402
 
+SCRIPT = ROOT / "modules/cellgeni/metacells/assemble/resources/usr/bin/metacells_assemble.py"
 
-def run(tool, name, *args):
-    path = ROOT / f"modules/cellgeni/{tool}/{name}/resources/usr/bin/{tool}_{name}.py"
-    spec = importlib.util.spec_from_file_location(f"{tool}_{name}", path)
+
+def assemble(*args):
+    spec = importlib.util.spec_from_file_location("metacells_assemble", SCRIPT)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert module.main([str(a) for a in args]) == 0
@@ -30,21 +32,17 @@ def workdir(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("adata_format", ["h5ad", "zarr"])
-def test_assemble_raw_and_slim_outputs(workdir, adata_format):
-    run("scanpy", "hvg", "--adata", DATA, "--prefix", "S1", "--flavor", "seurat_v3", "--n-top-genes", "300",
-        "--output-mode", "slim")
-    run("scanpy", "pca", "--adata", DATA, "--prefix", "S1", "--matrix-key", "X", "--mask", "S1.hvg.h5ad",
-        "--n-comps", "10")
-    run("anndata", "assemble", "--adata", DATA, "--prefix", "S1", "--sources", "S1.hvg.h5ad", "S1.pca.raw",
-        "--adata-format", adata_format)
-    out = f"S1.assemble.{adata_format}"
+def test_counts_and_a_slim_object(workdir, adata_format):
+    assemble("--adata", DATA, "--prefix", "S1.gex", "--sources", SLIM, "--adata-format", adata_format)
+    out = f"S1.gex.metacells.{adata_format}"
     adata = ad.read_zarr(out) if adata_format == "zarr" else ad.read_h5ad(out)
-    base = ad.read_h5ad(DATA)
+    base, slim = ad.read_h5ad(DATA), ad.read_h5ad(SLIM)
     assert adata.shape == base.shape and (adata.X != base.X).nnz == 0
     assert list(adata.obs.columns) == list(base.obs.columns)
-    assert adata.var["highly_variable"].sum() == 300 and "variances_norm" in adata.var
-    np.testing.assert_allclose(adata.obsm["X_pca"], scio.Reader(DATA, ["S1.pca.raw"]).read("obsm/X_pca"))
-    assert set(adata.uns["nf_metacells"]) == {"hvg", "pca", "assemble"}
+    assert list(adata.var_names) == list(base.var_names)
+    for key in ("X_pca", "X_umap_pca"):
+        np.testing.assert_array_equal(adata.obsm[key], slim.obsm[key])
+    assert set(adata.uns["nf_metacells"]) == {"metacells"}
 
 
 def test_add_obs_writes_a_column_matched_by_barcode(workdir):
@@ -55,9 +53,9 @@ def test_add_obs_writes_a_column_matched_by_barcode(workdir):
     labels = [f"mc{i % 5}" for i in order]
     pd.DataFrame({"barcode": names[order], "metacell": labels}).to_csv("m.csv", index=False)
 
-    run("anndata", "assemble", "--adata", DATA, "--prefix", "S1", "--add-obs", "hmetacells=m.csv")
+    assemble("--adata", DATA, "--prefix", "S1.gex", "--add-obs", "pca_hmetacells=m.csv")
 
-    column = ad.read_h5ad("S1.assemble.h5ad").obs["hmetacells"]
+    column = ad.read_h5ad("S1.gex.metacells.h5ad").obs["pca_hmetacells"]
     assert isinstance(column.dtype, pd.CategoricalDtype)
     expected = pd.Series("", index=names, dtype=object)
     expected.loc[names[order]] = labels
@@ -66,7 +64,12 @@ def test_add_obs_writes_a_column_matched_by_barcode(workdir):
     assert (column.astype(str) == "").sum() == base.n_obs - 300
 
 
-def test_assemble_without_sources_copies_the_base(workdir):
-    run("anndata", "assemble", "--adata", DATA, "--prefix", "S1")
-    adata = ad.read_h5ad("S1.assemble.h5ad")
-    assert adata.shape == (400, 1000) and set(adata.uns["nf_metacells"]) == {"assemble"}
+def test_without_sources_copies_the_counts_object(workdir):
+    assemble("--adata", DATA, "--prefix", "S1.gex")
+    adata = ad.read_h5ad("S1.gex.metacells.h5ad")
+    assert adata.shape == (400, 1000) and set(adata.uns["nf_metacells"]) == {"metacells"}
+
+
+def test_a_slim_object_of_other_cells_is_refused(workdir):
+    with pytest.raises(scio.AlignmentError, match="cells"):
+        assemble("--adata", DATA, "--prefix", "S1.gex", "--sources", ROOT / "tests/data/rna_s2.embeddings.h5ad")
