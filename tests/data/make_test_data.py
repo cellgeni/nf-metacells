@@ -18,6 +18,10 @@ Outputs (all small enough to commit):
     rna_layercounts.h5ad  S1 RNA with log-normalised X and counts in layers['counts']
     multiome/filtered_feature_bc_matrix.h5   S1 as a 10x multiome .h5 (Gene Expression + Peaks)
     rna_mtx/              S2 RNA as a 10x mtx folder (matrix.mtx.gz, barcodes.tsv.gz, features.tsv.gz)
+    *.embeddings.h5ad     slim objects (obs and obsm, no var), as nf-sc-embedding publishes them:
+                          rna. and rna_s2. (S1, S2): run pca, X_pca (30 principal components of the log-normalised
+                          counts) and X_umap_pca (a 2-D stand-in for its UMAP: the first two components);
+                          atac. (S1): run lsi, X_lsi (TF-IDF, then components 2-21 of an SVD) and X_umap_lsi
     metadata.csv          barcode,sample_id,annotation,cluster for S1/S2; drops ~10% of S1 cells,
                           adds 3 barcodes absent from the data
     metadata_S2.csv       the S2 rows of metadata.csv without the sample_id column (per-sample metadata)
@@ -114,6 +118,35 @@ def write_10x_mtx(folder: Path, obs_names, gene_ids, genes, counts: sp.csr_matri
         fh.write("".join(f"{i}\t{n}\tGene Expression\n" for i, n in zip(gene_ids, genes)))
 
 
+def svd(x: np.ndarray, k: int) -> np.ndarray:
+    """The first k left singular vectors of x times their singular values, each signed so that its largest entry is
+    positive (as scikit-learn's svd_flip), so the result does not depend on the LAPACK build."""
+    u, s, _ = np.linalg.svd(x, full_matrices=False)
+    u = u[:, :k] * np.sign(u[np.abs(u[:, :k]).argmax(axis=0), np.arange(k)])
+    return u * s[:k]
+
+
+def slim(obs: pd.DataFrame, run: str, embedding: np.ndarray) -> ad.AnnData:
+    """A slim object as nf-sc-embedding publishes one: obs, obsm X_<run> and X_umap_<run>, no var. The first two
+    components stand in for the UMAP."""
+    embedding = embedding.astype(np.float32)
+    return ad.AnnData(obs=obs.copy(), obsm={f"X_{run}": embedding, f"X_umap_{run}": embedding[:, :2].copy()})
+
+
+def gex_embedding(counts: sp.csr_matrix) -> np.ndarray:
+    """30 principal components of the log-normalised counts."""
+    x = np.log1p(counts.astype(np.float64).multiply(1e4 / np.asarray(counts.sum(axis=1)).clip(min=1)).toarray())
+    return svd(x - x.mean(axis=0), 30)
+
+
+def atac_embedding(counts: sp.csr_matrix) -> np.ndarray:
+    """LSI: TF-IDF, then components 2-21 of an SVD (the first follows sequencing depth)."""
+    x = counts.astype(np.float64).toarray()
+    tf = x / x.sum(axis=1, keepdims=True).clip(min=1)
+    idf = np.log1p(x.shape[0] / (1 + (x > 0).sum(axis=0)))
+    return svd(tf * idf, 21)[:, 1:]
+
+
 def make_obs(obs_names, types: np.ndarray, rng: np.random.Generator) -> pd.DataFrame:
     return pd.DataFrame(
         {
@@ -159,6 +192,14 @@ def main(out: Path) -> None:
     rna2 = rna_counts(rng, t2)
     ad.AnnData(rna2, obs=make_obs(bc2, t2, rng), var=var_rna).write_h5ad(out / "rna_s2.h5ad", compression="gzip")
     write_10x_mtx(out / "rna_mtx", bc2, gene_ids, genes, rna2)
+
+    # Embeddings, as slim objects (no random numbers, so the files above stay as they were)
+    obs2 = ad.read_h5ad(out / "rna_s2.h5ad").obs
+    slim(obs1, "pca", gex_embedding(rna1)).write_h5ad(out / "rna.embeddings.h5ad", compression="gzip")
+    slim(obs2, "pca", gex_embedding(rna2)).write_h5ad(out / "rna_s2.embeddings.h5ad", compression="gzip")
+    slim(obs1[["celltype", "leiden"]], "lsi", atac_embedding(atac1)).write_h5ad(
+        out / "atac.embeddings.h5ad", compression="gzip"
+    )
 
     # Cell metadata: drop ~10% of S1 cells, add 3 unknown barcodes, keep all S2 cells
     keep1 = np.sort(rng.choice(n1, size=int(n1 * 0.9), replace=False))
