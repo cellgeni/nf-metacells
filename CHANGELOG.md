@@ -5,12 +5,52 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
 
 ## [Unreleased]
 
+### Breaking
+
+- **The embeddings come from nf-sc-embedding**, which nf-metacells includes as a workflow from a git submodule,
+  `pipelines/nf-sc-embedding` (`nextflow run cellgeni/nf-metacells` fetches it; a clone needs
+  `--recurse-submodules`). nf-metacells no longer ingests inputs or computes representations: its ingest and
+  representation subworkflows are gone, with their modules (`adata/convert`, `adata/attachobs`,
+  `scanpy/{normalizetotal,log1p,hvg,pca,neighbors}`, `atac/{tfidf,lsi}`, `snapatac2/{selectfeatures,spectral}`) and
+  the snapATAC2 image.
+- **Input:** nf-sc-embedding's samplesheet (`id,dataset,gex,atac,metadata,split_by`: rows with the same `dataset`
+  are pooled, and `split_by` cuts a dataset by an obs column) with a runs sheet of the embeddings to compute
+  (`--runs`; by default `assets/runs.yml`, a gex PCA and an ATAC LSI with nf-sc-embedding's parameters), or its
+  embeddings sheet (`--embeddings`), such as a previous result's `index/embeddings.csv`.
+- **The methods run on each embedding of a dataset's `--membership_modality`** (`gex`, `atac` or `all`; a dataset
+  name without that modality uses the one it has). A multiome dataset's shared cells (nf-sc-embedding's default
+  `--multiome_mode shared`) are one folder: its memberships label the cells of both modalities and are summed over
+  both modalities' counts.
+- **Outputs follow nf-sc-embedding's layout**, a folder per dataset, so a result is also an nf-sc-embedding result:
+  - `<dir>/<dataset>.metacells.h5ad` (the counts, the embeddings and UMAPs, and one obs column per membership of the
+    folder, `<run>_<method>`) replaces `<sample>/<sample>.<assay>.assemble.h5ad`;
+  - each method run's files are in `<dir>/metacells/<run>.<method>/`, its figures in `<dir>/plots/`;
+  - the slim object of embeddings, the embeddings, kNN graphs and UMAPs as numpy files and nf-sc-embedding's
+    figures are published as nf-sc-embedding publishes them;
+  - index files are in `index/`, with `runs.csv` and `pipeline_info/software_versions.yml`.
+- **Parameters** (README has the table): `--membership_assay rna|atac` is `--membership_modality gex|atac|all`,
+  `--rna_counts_key` is `--gex_counts_key`, `--eval_labels` is `--label_key` (default `celltype`; a dataset
+  without the column is evaluated without purity), `--aggregate_assays` is `--aggregate_modalities` (which adds
+  `none`) and `--gpuqueue` is `--gpu_queue`. Removed: `--cell_metadata` (the samplesheet's `metadata` column),
+  `--allow_dtype_change`, `--embedding_key` (use `--embeddings`), `--atac_embedding` and every representation
+  parameter (use the runs sheet), `--output_mode`, `--sparse_format` and `--gpu_steps` (use `--engine`).
+- **Run options are nf-sc-embedding's:** `-profile sanger` asks LSF for queues and GPUs (LSF and Singularity are no
+  longer the defaults), and `--engine auto|cpu|gpu` places nf-sc-embedding's steps and the methods, with
+  `--seacells_engine`, `--hmetacells_engine` and `--aggregate_engine` for the methods. Under `auto`, hmetacells runs
+  on a GPU, SEACells from `--seacells_gpu_cells`, and the aggregation on the CPU.
+- **Modules:** `cellgeni/metacells/assemble` 1.0.0 replaces `cellgeni/anndata/assemble` (nf-sc-embedding has a
+  module of that name); `cellgeni/hmetacells` 2.1.0 and `cellgeni/scanpy/aggregate` 1.2.0 take an optional `meta`,
+  which the configuration reads the engine from. The shared I/O helper `scio.py` 2.0.0 drops raw step folders and
+  reads a slim object (cells, no features) beside a full one.
+- **CI** lints the pipeline and runs the Python tests; module nf-tests and the test profiles (`test`, `test_atac`,
+  `test_multiome`, `test_10x`, `test_embeddings`) run on the farm by hand until a farm test setup.
+
 ### Added
 
 - `cellgeni/metacells/plot` 1.0.0 draws metacells on a UMAP of the cells: one figure per method, and one with the
   methods side by side, with each metacell at the mean position of its cells, sized by its cell count and coloured
-  by their majority label. The pipeline runs it per sample, on the embedding the methods ran on, into
-  `<sample>/plots/`; `--plot false` skips it.
+  by their majority label. The pipeline runs it per embedding the methods ran on, on nf-sc-embedding's UMAP of it,
+  into `<dir>/plots/`; `--plot false` skips it.
 - `--seacells_fw exact|incremental` picks the SEACells Frank-Wolfe updates (below). Default `exact`.
 - SEACells logs one line per iteration (RSS and seconds) as it goes, so a killed task shows how far it got, and
   `<prefix>.seacells.json` gains `n_iterations`, `fw`, `refresh` and `timings` (kernel, archetypes, fit and each
@@ -31,10 +71,9 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
     gives the CPU's partition instead of a different one.
   - The input record takes an optional `meta`, passed through to the output unchanged, for a pipeline config to
     route or size the task on.
-- `--gpu_steps auto` sends SEACells to a GPU only from `--seacells_gpu_cells` cells (default 100,000, counted at
-  75 cells per metacell, since an iteration costs cells × metacells²). Smaller fits stay on the CPU, where they take
-  up to 2–3 h, and skip the GPU queue. The workflow reads each object's cell count with the nf-anndata plugin
-  (0.5.5, the first to read `.zarr`).
+- `--engine auto` sends SEACells to a GPU only from `--seacells_gpu_cells` cells (default 100,000, counted at 75
+  cells per metacell, since an iteration costs cells × metacells²). Smaller fits stay on the CPU, where they take up
+  to 2–3 h, and skip the GPU queue. The cell count comes from nf-sc-embedding's datasets.
 - SEACells asks for memory by its cells and metacells (12 dense cells × metacells float64 matrices, at least 8 GB)
   instead of a fixed 64 GB, which a 300k-cell fit outgrows.
 
@@ -44,8 +83,6 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
   with NaN and collapses the fit into one metacell. The preflight that adds a small jitter counted stored neighbours,
   which scanpy 1.12 keeps at distance zero, so it never fired; it now counts the copies. A NaN gradient stops the
   fit with an error.
-- `--gpu_gmem` given on the command line was read as text, so the first GPU request asked for `"40000" + 0` =
-  400000 MB, which no GPU has; it is now read as a number.
 
 ## [26-336] - 2026-12-02
 
