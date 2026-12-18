@@ -132,19 +132,18 @@ record MethodFiles { id; sample; method; files }                    // extras a 
   count is scaled to 75 cells per metacell first; the memory request follows the dense cells × metacells matrices
   (12 of them in float64, at least 8 GB). Seconds per iteration of the `exact` fit, 16 cores, `.dev/seacells-fit`:
 
-  | cells (metacells) | CPU | A100 | L40S | CPU memory | 35 iterations on CPU |
+  | cells (metacells) | CPU | A100 / H100 | L40S | CPU memory | 35 iterations on CPU |
   |---|---|---|---|---|---|
   | 55k (739) | 41–48 | – | 7.9 | 4.6 GB | 25 min |
-  | 115k (1,540) | 304–1,256 (390 on a quiet node) | 80 | 122 | 15 GB | 3.8 h |
-  | 231k (3,080) | 2,120–3,212 | 223 | 611 | 54 GB | 26 h |
-  | 346k (4,603) | 6,128 | – | 2,330 | 115 GB | 60 h |
+  | 115k (1,540) | 304–1,256 (390 on a quiet node) | 80 (A100) | 122 | 15 GB | 3.8 h |
+  | 231k (3,080) | 2,120–3,212 | 223 (H100) | 611 | 54 GB | 26 h |
+  | 346k (4,603) | 6,128 | 540 (H100) | 2,330 | 115 GB | 60 h |
 
   The CPU times follow n³ up to 115k and vary up to 4× with the node's load; a GPU's do not. The L40S is weak in
-  float64, the fit's precision: 1.5× an A100's time at 115k cells and 2.7× at 231k, so use A100/H100
-  (`--gpuqueue gpu`). Setup (kernel and initial archetypes) takes
-  1–4 min up to 346k cells. Fits have converged in 23–44 iterations (`--seacells_max_iter` 50), so 100k cells is
-  1.5–3 h on a quiet CPU node and 20–40 min on an A100, and from about 150k a CPU fit risks the normal queue's
-  12 h limit.
+  float64, the fit's precision: 1.5× an A100's time at 115k cells, 2.7× an H100's at 231k and 4.3× at 346k, so use
+  A100/H100 (`--gpuqueue gpu`). Setup (kernel and initial archetypes) takes 1–4 min up to 346k cells. Fits have
+  converged in 23–44 iterations (`--seacells_max_iter` 50), so 100k cells is 1.5–3 h on a quiet CPU node and 20–40 min
+  on an A100, and from about 150k a CPU fit risks the normal queue's 12 h limit.
 - One module per step costs about 20 s of scheduling and 1.5 GB of I/O per sample over the RNA chain (each step
   re-reads ~300 MB and writes ~220 MB). Against a method step of 19–43 minutes that is noise, so the RNA steps
   stay separate; fusing them would only pay off if they ran on a GPU, which these timings say they should not.
