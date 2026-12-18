@@ -45,10 +45,18 @@ input:
     - name: output_prefix
       type: string
       description: Optional output prefix (default id).
+    - name: meta
+      type: record
+      description: >
+        Optional metadata, passed through unchanged. The script does not read it; a pipeline config can (e.g.
+        `n_obs` to choose between CPU and GPU).
 output:
   - - name: id
       type: string
       description: Item id.
+    - name: meta
+      type: record
+      description: Metadata passed through from the input.
     - name: membership
       type: file
       description: "`<prefix>.membership.csv`: barcode,metacell (an empty metacell means unassigned)."

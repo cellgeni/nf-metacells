@@ -10,7 +10,7 @@ nextflow.enable.types = true
 include { SEACELLS } from 'cellgeni/seacells'
 
 SEACELLS(channel.of(record(id: 'S1.rna', adata: file('S1_rna.h5ad'), embedding: file('S1.pca.raw'),
-                           embedding_key: 'obsm/X_pca', output_prefix: null)))
+                           embedding_key: 'obsm/X_pca', output_prefix: null, meta: null)))
 ```
 
 ## Input record
@@ -22,12 +22,13 @@ SEACELLS(channel.of(record(id: 'S1.rna', adata: file('S1_rna.h5ad'), embedding: 
 | `embedding` | Path? | Step output holding the embedding (default: the base object) |
 | `embedding_key` | String? | Element key of the embedding (default `obsm/X_pca`) |
 | `output_prefix` | String? | Output prefix (default `id`) |
+| `meta` | Record? | Passed through unchanged; not read by the script, but a pipeline config can route on it (nf-metacells reads `meta.n_obs`) |
 
 The step output must hold the same cells as the base object, in the same order.
 
 ## Output record
 
-`record(id, membership, summary)`:
+`record(id, meta, membership, summary)`:
 
 - `<prefix>.membership.csv` — `barcode,metacell`, one row per cell; an empty `metacell` means unassigned.
 - `<prefix>.seacells.json` — `converged`, `n_iterations`, `n_cells`, `n_metacells`, `requested_metacells`,

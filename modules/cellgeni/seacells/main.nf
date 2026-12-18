@@ -9,6 +9,7 @@ nextflow.enable.types = true
  * legacy sparse CPU backend instead. One of `--n-metacells <int>` or `--gamma <int>` is required (ext.args); the
  * element key of the embedding comes from the record. Other ext.args: --fw, --refresh, --n-waypoint-eigs,
  * --n-neighbors, --convergence-epsilon, --min-iter, --max-iter, --use-sparse, --seed. Each iteration is logged.
+ * `meta` is passed through unchanged; a pipeline config can read it (e.g. a cell count) to pick the device.
  * Non-convergence is reported in the JSON rather than raised: the labels are set before SEACells complains, and
  * with a seed a retry reproduces the same partition.
  */
@@ -20,7 +21,7 @@ process SEACELLS {
         'quay.io/cellgeni/seacells:a1173c8-cpu'
 
     input:
-    record(id: String, adata: Path, embedding: Path?, embedding_key: String?, output_prefix: String?)
+    record(id: String, adata: Path, embedding: Path?, embedding_key: String?, output_prefix: String?, meta: Record?)
 
     stage:
     stageAs adata, 'input/*'
@@ -28,6 +29,7 @@ process SEACELLS {
     output:
     record(
         id: id,
+        meta: meta,
         membership: file("${output_prefix ?: id}.membership.csv"),
         summary: file("${output_prefix ?: id}.seacells.json")
     )

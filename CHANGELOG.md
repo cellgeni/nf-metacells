@@ -25,6 +25,8 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
   - Per iteration at 55k cells on 16 CPU cores: upstream 23–26 min, `exact` 40–56 s, `incremental` 5–9 s.
   - On a GPU the kernel and the initial archetypes are built on the CPU and the updates run in float64, so the GPU
     gives the CPU's partition instead of a different one.
+  - The input record takes an optional `meta`, passed through to the output unchanged, for a pipeline config to
+    route or size the task on.
 
 ### Fixed
 

@@ -25,7 +25,7 @@ nextflow_process {
                 """
                 input[0] = SCANPY_PCA.out.map { r ->
                     record(id: r.id, adata: file("${projectDir}/tests/data/rna.h5ad"), embedding: r.pca,
-                           embedding_key: 'obsm/X_pca', output_prefix: null)
+                           embedding_key: 'obsm/X_pca', output_prefix: null, meta: record(n_obs: 400))
                 }
                 """
             }
@@ -37,6 +37,7 @@ nextflow_process {
             assertAll(
                 { assert process.success },
                 { assert file(out.membership).name == 'S1.rna.membership.csv' },
+                { assert out.meta.n_obs == 400 },
                 { assert rows[0] == 'barcode,metacell' },
                 // one row per cell, every cell assigned
                 { assert rows.size() == 401 },
@@ -60,7 +61,7 @@ nextflow_process {
             process {
                 """
                 input[0] = record(id: 'S1.rna', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
-                                  embedding: null, embedding_key: null, output_prefix: null)
+                                  embedding: null, embedding_key: null, output_prefix: null, meta: null)
                 """
             }
         }
