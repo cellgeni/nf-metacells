@@ -24,7 +24,8 @@ On the Sanger farm, with nf-sc-embedding's samplesheet of input objects:
 ```bash
 module load cellgen/nextflow/26.10.7
 nextflow run cellgeni/nf-metacells -profile sanger \
-    --input samplesheet.csv --methods seacells,hmetacells --constrain_by celltype --outdir results
+    --input samplesheet.csv --methods seacells,hmetacells \
+    --constrain_by celltype --hmetacells_n_min 25 --hmetacells_n_max 100 --outdir results
 ```
 
 ```csv
