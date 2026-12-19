@@ -10,14 +10,14 @@ images are our own builds on quay.io/cellgeni.
 | `community.wave.seqera.io/library/python_python-igraph_scanpy_anndata_pruned:f3ed81f62305813f` ([igraph](igraph/environment.yml)) | Python 3.12, python-igraph 1.0.0, scanpy 1.12.5, anndata 0.13.4, pandas 2.3.3, scikit-learn 1.9.1, all from conda-forge at the scanpy image's versions (scanpy one patch behind) | supercell, epicarousel |
 | `quay.io/cellgeni/rapids-singlecell:0.18.1` | the scanpy stack plus rapids-singlecell 0.18.1, RAPIDS 26.6 (cuDF, cuML, cuGraph, cuVS) and CuPy 14.2, CUDA 12 | GPU path of hmetacells and scanpy/aggregate |
 | `quay.io/cellgeni/seacells:a1173c8-cpu`, `a1173c8-gpu` | SEACells at commit a1173c8, palantir 1.4.6, scanpy 1.12.6; `-gpu` adds cuML 26.6 and CuPy 14.2 | seacells |
-| `community.wave.seqera.io/library/python_pytorch_einops_scanpy_pruned:6e339df6fb0b923f` ([metaq-cpu](metaq-cpu/environment.yml), `docker/wave/metaq-cpu.nf`) | Python 3.12, PyTorch 2.6.0 (CPU), scanpy 1.12.5, anndata 0.13.4, pandas 2.3.3, einops; conda-forge only | CPU path of metaq |
+| `community.wave.seqera.io/library/python_pytorch_einops_scanpy_pruned:6e339df6fb0b923f` ([metaq-cpu](metaq-cpu/environment.yml)) | Python 3.12, PyTorch 2.6.0 (CPU, the GPU image's version), einops 0.8.1, scanpy 1.12.5, anndata 0.13.4, pandas 2.3.3, all from conda-forge (scanpy one patch behind) | CPU path of metaq |
 | `quay.io/cellgeni/metaq:9289d5d-gpu` | PyTorch 2.6.0 built for CUDA 12.4, scanpy 1.12.6, anndata 0.13.4, pandas 2.3.3, einops; MetaQ's code is vendored in the module | GPU path of metaq |
 
 ## Rules
 
 - Every image runs Python 3.12 with anndata 0.13.4, scanpy 1.12.6 and pandas < 3, so CPU and GPU results compare.
-  The metaq CPU image has scanpy 1.12.5: Wave builds pip packages only for authenticated users, conda-forge has no
-  1.12.6 for Python 3.12, and 1.12.6's fixes do not touch the `seurat` highly variable genes MetaQ selects.
+  The conda-forge-only images have scanpy 1.12.5, since conda-forge has no 1.12.6 for Python 3.12; 1.12.6's fixes
+  do not touch the `seurat` highly variable genes MetaQ selects.
 - Wave images set no environment beyond `PATH`, so module scripts export `PYTHONNOUSERSITE=1` (packages in
   `~/.local` must not shadow the image's) and put the numba and matplotlib caches under `$TMPDIR` (images are
   read-only under Singularity).
@@ -31,7 +31,7 @@ images are our own builds on quay.io/cellgeni.
 ## Wave images (CPU)
 
 `<image>/environment.yml` pins conda-forge Python 3.12 and the Python packages: from pip under `pip:` (scanpy), or
-from conda-forge only (igraph). Wave freezes each build into the public `community.wave.seqera.io` registry, tagged
+from conda-forge only (igraph, metaq-cpu). Wave freezes each build into the public `community.wave.seqera.io` registry, tagged
 with a hash of the build: any change to the file, comments included, gives a new tag. Build after editing a file and
 copy the printed name into the modules, their READMEs, this table and `.github/workflows/ci.yml`:
 
