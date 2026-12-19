@@ -60,8 +60,10 @@ params {
     assemble: Boolean = true
     adata_format: String = 'h5ad'
 
-    // Every method's metacells drawn on the UMAP of the embedding they ran on
+    // Every method's metacells drawn on the UMAP of the embedding they ran on, each metacell at the mean position of
+    // its cells, at the median of the cells nearest its centroid in the embedding (knn), or by UMAP's transform
     plot: Boolean = true
+    plot_placement: String = 'mean'
 
     // SEACells
     seacells_n_metacells: Integer?
