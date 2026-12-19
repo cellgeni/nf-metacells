@@ -13,7 +13,10 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
 ```
 
 - GPU jobs: LSF queue `gpu` (A100-80GB, H100-80GB, V100); driver 550 = CUDA 12.4. rapids-singlecell ≥ 0.15
-  wheels have no sm_70 kernels, so GPU requests ask for `gmem` ≥ 40000 MB, which only A100/H100 satisfy.
+  wheels have no sm_70 kernels, so GPU requests ask for `gmem` ≥ 40000 MB, which only A100/H100 satisfy. The
+  `s4690` cost code (`--costcode`) is for `tiger22-inference` and `cub22-inference` only: the `gpu` queue's esub
+  refuses it ("not an AI acceleration queue"). `tiger22-inference` forwards to a remote cluster that can stay
+  congested for hours.
 - GitHub CLI: `/software/cellgen/cellgeni/github-cli/2.93.0/bin/gh` (not on PATH).
 - Registry: `nextflow module validate|publish modules/cellgeni/<name>` (needs `NXF_REGISTRY_TOKEN`);
   `nextflow module spec` needs `-namespace cellgeni`.
@@ -100,6 +103,9 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
 - Params declared only in `nextflow.config` (untyped) are Strings when given on the command line: `--gpu_gmem
   50000` made `params.gpu_gmem + 0` the string `"500000"`. Cast them in config closures (`as Integer`); nf-sc-embedding's
   `conf/sanger.config` does not yet, so `--gpu_gmem` on the command line is wrong under `-profile sanger` until it does.
+- `outdir` set in a `-c` config file does not move the outputs: `nextflow.config` resolves `outputDir =
+  params.outdir` (and the report paths) before it reads `-c` files, so they publish to the default `results`. Give
+  `--outdir` on the command line. nf-sc-embedding's `examples/req85978.config` has the same trap.
 - nf-sc-embedding, when included:
   - it refuses a runs sheet with routes for a modality no samplesheet row has, so `main.nf` picks the default runs
     sheet from the samplesheet (`assets/runs_gex.yml`, `runs_atac.yml` or `runs.yml`);
