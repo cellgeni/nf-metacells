@@ -14,12 +14,13 @@ PBMC10K figures and numbers of some memberships, from _data/pbmc10k.json (writte
 {% else %}{% for method in methods %}
 ![PBMC10K {{ method }} metacells on the {{ include.run }} UMAP, placed by {{ placement }}, coloured by CellTypist label]({{ data.figures[placement][method] | relative_url }})
 {% endfor %}{% endif %}
-| Method | Metacells | Cells: median (range) | Purity | Compactness | Separation | Runtime |
-|---|---|---|---|---|---|---|
-{% for method in methods %}{% assign m = data.methods[method] %}| {{ method }} | {{ m.n_metacells }} | {{ m.size.median | round }} ({{ m.size.min }}–{{ m.size.max }}) | {{ m.purity | round: 3 }} | {{ m.compactness | round: 3 }} | {{ m.separation | round: 2 }} | {{ m.runtime_s | round }} s, {{ m.device | upcase }} |
+| Method | Metacells | Cells: median (range) | Purity | Compactness | Separation |
+|---|---|---|---|---|---|
+{% for method in methods %}{% assign m = data.methods[method] %}| {{ method }} | {{ m.n_metacells }} | {{ m.size.median | round }} ({{ m.size.min }}–{{ m.size.max }}) | {{ m.purity | round: 3 }} | {{ m.compactness | round: 3 }} | {{ m.separation | round: 2 }} |
 {% endfor %}
-Purity, compactness and separation are medians over the metacells ([Evaluation]({{ '/methods/evaluation/' | relative_url }})); runtime is the
-method's task, on {% include num.html n=site.data.pbmc10k.n_obs %} cells.
+Purity, compactness and separation are medians over the metacells ([Evaluation]({{ '/methods/evaluation/' | relative_url }})).
+Runtime of each method's task on {% include num.html n=site.data.pbmc10k.n_obs %} cells:
+{% for method in methods %}{% assign m = data.methods[method] %}{{ method }} {{ m.runtime_s | round }} s ({{ m.device | upcase }}){% unless forloop.last %}, {% endunless %}{% endfor %}.
 {% else %}
 *The PBMC10K figures come from `docs/_scripts/pbmc10k/run.sh`, which has not been run for this build.*
 {% endif -%}
