@@ -85,11 +85,10 @@ def gene_names(reader: scio.Reader, choice: str) -> tuple[pd.Index, str]:
     return ad.utils.make_index_unique(names), source
 
 
-def peak_rss_mb() -> float:
-    """The largest resident set of this process or of any pile worker it forked (not their sum), in MiB."""
-    peak = max(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-               resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
-    return round(peak / 1024, 1)  # Linux reports KiB
+def peak_rss_mb(who: int = resource.RUSAGE_SELF) -> float:
+    """Peak resident set in MiB: of this process (what every method's JSON reports as peak_rss_mb), or with
+    RUSAGE_CHILDREN of the largest pile worker MC2 forked (not their sum)."""
+    return round(resource.getrusage(who).ru_maxrss / 1024, 1)  # Linux reports KiB
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -206,6 +205,8 @@ def main(argv: list[str] | None = None) -> int:
         "versions": scio.versions("anndata", "metacells", "numpy", "scipy"),
         "runtime_s": round(time.perf_counter() - started, 1),
         "peak_rss_mb": peak_rss_mb(),
+        # MC2 computes piles in forked workers, which peak_rss_mb does not see
+        "peak_rss_workers_mb": peak_rss_mb(resource.RUSAGE_CHILDREN),
     }
     with open(f"{args.prefix}.{METHOD}.json", "w") as out:
         json.dump(summary, out, indent=2, sort_keys=True)

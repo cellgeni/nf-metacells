@@ -64,7 +64,7 @@ output:
       description: >
         `<prefix>.mc2.json`: method, n_cells, n_metacells, sizes (min/median/max), unassigned, excluded_cells,
         outliers, rare_cells, n_genes, excluded_genes, lateral_genes, noisy_genes, seed, random_seed, parameters,
-        versions, runtime_s and peak_rss_mb.
+        versions, runtime_s, peak_rss_mb (this process) and peak_rss_workers_mb (the largest forked pile worker).
       pattern: "*.mc2.json"
 topics:
   - - name: process

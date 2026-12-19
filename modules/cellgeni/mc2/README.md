@@ -31,7 +31,9 @@ MC2(channel.of(record(id: 'S1.gex.counts', adata: file('S1.gex.h5ad'), counts_ke
   `M<n>`; a cell MC2 excluded or called an outlier gets an empty `metacell`, which means unassigned.
 - `<prefix>.mc2.json` — `n_cells`, `n_metacells`, `sizes` (min/median/max cells), `unassigned`, `excluded_cells`,
   `outliers`, `rare_cells` (cells MC2 grouped by a rare gene module), `n_genes`, `excluded_genes`, `lateral_genes`,
-  `noisy_genes`, `seed`, `random_seed`, `parameters`, tool `versions`, `runtime_s` and `peak_rss_mb`.
+  `noisy_genes`, `seed`, `random_seed`, `parameters`, tool `versions`, `runtime_s` (wall seconds, reading and
+  writing included), `peak_rss_mb` (this process) and `peak_rss_workers_mb` (the largest of the pile workers
+  MC2 forks, which `peak_rss_mb` does not count).
 
 ## Options
 

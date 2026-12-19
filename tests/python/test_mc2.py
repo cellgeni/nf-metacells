@@ -79,7 +79,7 @@ def test_metacells_follow_the_cell_types(workdir):
     assert summary["parameters"]["metacell_size"] == 20 and summary["parameters"]["target_umis"] == 4000
     assert summary["parameters"]["gene_names"] == "var_names"
     assert summary["versions"]["metacells"] == "0.9.5"
-    assert summary["runtime_s"] > 0 and summary["peak_rss_mb"] > 0
+    assert summary["runtime_s"] > 0 and summary["peak_rss_mb"] > 0 and summary["peak_rss_workers_mb"] >= 0
 
 
 def test_a_seed_gives_one_partition_and_a_layer_the_same_counts(workdir):
