@@ -125,8 +125,10 @@ record DatasetResult { DatasetRow's fields; copy?; metacells? }                 
 - Modules switch container and code path on `task.accelerator`; they never set it.
 - `--engine auto|cpu|gpu` (default auto) is forwarded to nf-sc-embedding for its steps. For ours, the workflow
   resolves `--seacells_engine`, `--hmetacells_engine` and `--aggregate_engine` (default: `--engine`) into each task's
-  `meta.engine`, and nf-sc-embedding's `process_gpu` settings turn that into `accelerator`. `-profile sanger` adds the
-  LSF `-gpu` options, the GPU queue (`--gpu_queue`), `gpu_gmem` and Singularity `--nv`.
+  `meta.engine`, and `conf/modules.config` turns that into `accelerator` for these three processes (nf-sc-embedding's
+  own GPU steps are separate modules that set theirs). nf-sc-embedding's `process_gpu` settings pass the GPU to the
+  container (Singularity `--nv`), and `-profile sanger` adds the LSF `-gpu` options, the GPU queue (`--gpu_queue`)
+  and `gpu_gmem`.
 - Under `auto`: hmetacells runs on a GPU (its per-group kNN graphs gain the most), the aggregation on the CPU
   (seconds either way), SEACells by size.
 - Farm constraints: driver 550 (CUDA 12.4) → CUDA 12 builds only; rapids-singlecell ≥ 0.15 lacks V100 kernels

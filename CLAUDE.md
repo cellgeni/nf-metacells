@@ -57,8 +57,10 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
 - One output field per processing step, written as one `.h5ad|.zarr` object (scio 2.0 has no raw or slim mode).
 - GPU: modules branch on `task.accelerator` (container + `--gpu` flag) and never set it. GPU-capable processes
   carry `label 'process_gpu'` and take `meta: Record?`. The workflow resolves each method's engine (`--engine`,
-  `--<method>_engine`) into `meta.engine`, nf-sc-embedding's `conf/base.config` turns that into `accelerator`, and
-  its `conf/sanger.config` (`-profile sanger`) adds the LSF `-gpu` options and `--nv`.
+  `--<method>_engine`) into `meta.engine`, and `conf/modules.config` turns that into `accelerator` with a `withName`
+  of our GPU-capable processes (never `withLabel: 'process_gpu'`: nf-sc-embedding's GPU modules carry the label,
+  have no `meta` and set their own). nf-sc-embedding's `conf/base.config` passes the GPU to the container (`--nv`),
+  and its `conf/sanger.config` (`-profile sanger`) adds the LSF `-gpu` options.
 - Step scripts read and write elements through `scio.py`: edit `shared/python/scio.py` only, then run
   `scripts/sync_shared.sh` (it copies the file into each module's `resources/usr/bin/`; CI checks the copies).
 - Containers: CPU images are Seqera Containers (Wave) builds of `docker/<image>/environment.yml` (Python packages

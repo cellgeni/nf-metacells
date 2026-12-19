@@ -24,7 +24,7 @@ include { Space; Membership; Metrics; Metacells; Assembled; MethodFiles; Plots }
  *                                 membership of its folder
  *
  * Engines: each method's requested engine (cpu, gpu or auto) is resolved here into meta.engine, which
- * nf-sc-embedding's conf/base.config turns into an accelerator. Under auto, SEACells runs on a GPU from
+ * conf/modules.config turns into an accelerator. Under auto, SEACells runs on a GPU from
  * --seacells_gpu_cells (seacellsEngine), hmetacells always does and the aggregation never does.
  */
 workflow METACELLS {
