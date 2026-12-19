@@ -6,11 +6,12 @@ The two methods run in different images, so each is its own check:
     python tests/gpu/parity_methods.py hmetacells    (in the rapids-singlecell image)
 
 Both run the step script on CPU and with --gpu and require the summary to record the device that produced the
-partition. seacells: CPU and GPU give different but equally good partitions beyond tiny data (Phase 0 spike), so
-the check compares the final objective (RSS within 5%), the purity of the GPU partition against the generating
-clusters (>= 0.95) and the metacell count; the ARI is reported only. hmetacells: the GPU changes only how the kNN
-graph of each group is built, and the subclusters here are far enough apart that the graphs should agree, so the
-two cuts are compared directly (ARI >= 0.9). Prints one SMOKE_REPORT JSON line; exits non-zero when a check fails.
+partition. seacells (2.1): the kernel and the initial archetypes are built on the CPU and the GPU runs the
+Frank-Wolfe updates in float64, so the GPU must give the CPU's partition and RSS exactly, with --fw exact and with
+--fw incremental; purity against the generating clusters (>= 0.95) and the metacell count are checked too.
+hmetacells: the GPU changes only how the kNN graph of each group is built, and the subclusters here are far enough
+apart that the graphs should agree, so the two cuts are compared directly (ARI >= 0.9). Prints one SMOKE_REPORT
+JSON line; exits non-zero when a check fails.
 """
 
 import importlib.util
@@ -35,6 +36,7 @@ N_MIN, N_MAX = 5, 60  # hmetacells, over groups of 300
 def step(method: str):
     """The method's step script, imported from its module (shared/python must be on PYTHONPATH)."""
     path = ROOT / f"modules/cellgeni/{method}/resources/usr/bin/{method}_membership.py"
+    sys.path.insert(0, str(path.parent))  # its sibling modules (seacells_fit.py), as when run from bin/
     spec = importlib.util.spec_from_file_location(f"{method}_membership", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -42,7 +44,7 @@ def step(method: str):
 
 
 def write_base(path: str, embedding: np.ndarray, obs: dict) -> None:
-    """A base object holding the embedding in obsm/X_pca, which is where a step output would put it."""
+    """A base object holding the embedding in obsm/X_pca."""
     n_obs = embedding.shape[0]
     ad.AnnData(
         np.zeros((n_obs, 1), dtype=np.float32),
@@ -133,10 +135,14 @@ def main(argv: list[str] | None = None) -> int:
             check("device_recorded", recorded, recorded)
 
             if method == "seacells":
-                rel = abs(gpu_summary["rss"] - cpu_summary["rss"]) / cpu_summary["rss"]
-                check("rss_rel_diff", round(float(rel), 4), rel <= 0.05)
+                check("labels_equal", bool(np.array_equal(cpu, gpu)), np.array_equal(cpu, gpu))
+                check("rss_equal", gpu_summary["rss"] == cpu_summary["rss"], gpu_summary["rss"] == cpu_summary["rss"])
                 check("n_metacells_requested", gpu_summary["n_metacells"],
                       gpu_summary["n_metacells"] == N_METACELLS)
+                inc, inc_summary, report["gpu_incremental_s"] = run(method, "inc", True, [*args, "--fw", "incremental"])
+                check("incremental_labels_equal", bool(np.array_equal(cpu, inc)), np.array_equal(cpu, inc))
+                check("incremental_rss_equal", inc_summary["rss"] == cpu_summary["rss"],
+                      inc_summary["rss"] == cpu_summary["rss"])
             else:
                 check("ari_agrees", report["ari_cpu_gpu"], report["ari_cpu_gpu"] >= 0.9)
                 check("largest_metacell", gpu_summary["metacell_size"]["max"],

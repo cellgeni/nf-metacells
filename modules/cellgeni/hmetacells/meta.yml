@@ -1,6 +1,6 @@
 $schema: https://raw.githubusercontent.com/nextflow-io/schemas/refs/heads/main/module/v1/schema.json
 name: cellgeni/hmetacells
-version: 2.0.0
+version: 2.1.0
 kind: Process
 description: >
   Hierarchical metacells built within the groups of an obs column: a membership table (barcode,metacell) and a
@@ -46,17 +46,25 @@ input:
       pattern: "*.{h5ad,zarr}"
     - name: embedding
       type: file
-      description: "Optional step output holding the embedding (default: the base object)."
+      description: "Optional object holding the embedding, of the same cells (default: adata)."
     - name: embedding_key
       type: string
       description: "Optional element key of the embedding (default: obsm/X_pca)."
     - name: output_prefix
       type: string
       description: Optional output prefix (default id).
+    - name: meta
+      type: record
+      description: >
+        Optional metadata, passed through unchanged. The script does not read it; a pipeline config can (e.g.
+        `engine` to run the task on a GPU).
 output:
   - - name: id
       type: string
       description: Item id.
+    - name: meta
+      type: record
+      description: Metadata passed through from the input.
     - name: membership
       type: file
       description: "`<prefix>.membership.csv`: barcode,metacell (an empty metacell means unassigned)."

@@ -6,9 +6,8 @@ images are our own builds on quay.io/cellgeni.
 
 | Image | Contents | Used by |
 |---|---|---|
-| `community.wave.seqera.io/library/python_pip_scanpy_anndata_pruned:a5329e1ed934ad90` ([scanpy](scanpy/environment.yml)) | Python 3.12, scanpy 1.12.6, anndata 0.13.4, pandas 2.3.3, scikit-misc, scikit-network | CPU path of scanpy/\*, atac/\*, hmetacells, aggregate, evaluate, assemble |
-| `community.wave.seqera.io/library/python_pip_gcc_conda-gcc-specs_pruned:b8199b0e3c90fd81` ([snapatac2](snapatac2/environment.yml)) | Python 3.12, snapATAC2 2.10.0, anndata 0.13.4, pandas 2.3.3 | snapatac2/selectfeatures, CPU path of snapatac2/spectral |
-| `quay.io/cellgeni/rapids-singlecell:0.18.1` | the scanpy stack plus rapids-singlecell 0.18.1, RAPIDS 26.6 (cuDF, cuML, cuGraph, cuVS) and CuPy 14.2, CUDA 12 | GPU path of the same modules and of snapatac2/spectral |
+| `community.wave.seqera.io/library/python_pip_scanpy_anndata_pruned:a5329e1ed934ad90` ([scanpy](scanpy/environment.yml)) | Python 3.12, scanpy 1.12.6, anndata 0.13.4, pandas 2.3.3, scikit-misc, scikit-network | CPU path of hmetacells and scanpy/aggregate; metacells/evaluate, plot and assemble |
+| `quay.io/cellgeni/rapids-singlecell:0.18.1` | the scanpy stack plus rapids-singlecell 0.18.1, RAPIDS 26.6 (cuDF, cuML, cuGraph, cuVS) and CuPy 14.2, CUDA 12 | GPU path of hmetacells and scanpy/aggregate |
 | `quay.io/cellgeni/seacells:a1173c8-cpu`, `a1173c8-gpu` | SEACells at commit a1173c8, palantir 1.4.6, scanpy 1.12.6; `-gpu` adds cuML 26.6 and CuPy 14.2 | seacells |
 
 ## Rules
@@ -29,15 +28,12 @@ images are our own builds on quay.io/cellgeni.
 `<image>/environment.yml` pins conda-forge Python 3.12 and pip, and the Python packages under `pip:`. Wave freezes
 each build into the public `community.wave.seqera.io` registry, tagged with a hash of the build: any change to the
 file, comments included, gives a new tag. Build after editing a file and copy the printed names into the modules,
-their READMEs, this table, `.github/workflows/ci.yml` and `tests/gpu/run_smoke.sh`:
+their READMEs, this table and `.github/workflows/ci.yml`:
 
 ```bash
 module load cellgen/nextflow/26.10.7
 cd docker/wave && nextflow inspect main.nf -concretize   # 5-10 min per new build; unchanged files return at once
 ```
-
-PyPI publishes macs3, a snapATAC2 dependency, as source only, so the snapatac2 environment adds conda-forge `gcc`,
-`conda-gcc-specs` and `zlib` for pip to compile it.
 
 ## quay.io images (CUDA, SEACells)
 
@@ -65,8 +61,8 @@ Repositories created on quay.io are private: make them public, so that the farm 
 
 ## Test the images
 
-- CPU: CI runs `pytest shared/python tests/python` inside the scanpy image and `tests/python/test_snapatac2.py`
-  inside the snapatac2 image, and the module nf-tests with Docker.
+- CPU: CI runs `pytest shared/python tests/python` inside the scanpy image and `tests/python/test_seacells_fit.py`
+  inside the SEACells CPU image. The module nf-tests run on the farm, by hand (`--profile singularity`).
 - GPU: `tests/gpu/run_smoke.sh` submits one LSF job per GPU model (A100 and H100 by default) that runs
   `tests/gpu/smoke_rapids.py` and `tests/gpu/smoke_seacells.py` in the GPU images, and the CPU/GPU parity checks.
   Run it after changing a GPU image.

@@ -1,0 +1,105 @@
+nextflow_process {
+
+    name "Test Process METACELLS_ASSEMBLE"
+    script "../main.nf"
+    process "METACELLS_ASSEMBLE"
+
+    tag "modules"
+    tag "metacells/assemble"
+
+    test("a counts object and a slim object of embeddings") {
+        config "./assemble.config"
+        when {
+            process {
+                """
+                input[0] = record(id: 'S1.gex', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
+                                  sources: [file("${projectDir}/tests/data/rna.embeddings.h5ad", checkIfExists: true)],
+                                  obs_columns: null, obs_tables: null, output_prefix: null)
+                """
+            }
+        }
+        then {
+            def out = process.out[0][0]
+            assertAll(
+                { assert process.success },
+                { assert file(out.assembled).name == 'S1.gex.metacells.zarr' },
+                // the counts and features of the counts object, the embeddings of the slim one
+                { assert file("${out.assembled}/X").isDirectory() },
+                { assert file("${out.assembled}/var/gene_ids").exists() },
+                { assert file("${out.assembled}/obsm/X_pca").isDirectory() },
+                { assert file("${out.assembled}/obsm/X_umap_pca").isDirectory() }
+            )
+        }
+    }
+
+    test("membership columns on both modalities of the same cells") {
+        config "./assemble.config"
+        setup {
+            run("HMETACELLS") {
+                script "../../../hmetacells/main.nf"
+                process {
+                    """
+                    input[0] = record(id: 'S1.gex', adata: file("${projectDir}/tests/data/rna.embeddings.h5ad", checkIfExists: true),
+                                      embedding: null, embedding_key: 'obsm/X_pca', output_prefix: null, meta: null)
+                    """
+                }
+            }
+        }
+        when {
+            process {
+                """
+                // the gex membership on the ATAC counts and their own LSI: the cells are the same, the features not
+                input[0] = HMETACELLS.out.map { r ->
+                    record(id: 'S1.atac', adata: file("${projectDir}/tests/data/atac.h5ad", checkIfExists: true),
+                           sources: [file("${projectDir}/tests/data/atac.embeddings.h5ad", checkIfExists: true)],
+                           obs_columns: ['pca_hmetacells'], obs_tables: [r.membership], output_prefix: null)
+                }
+                """
+            }
+        }
+        then {
+            def out = process.out[0][0]
+            assertAll(
+                { assert process.success },
+                { assert file(out.assembled).name == 'S1.atac.metacells.zarr' },
+                { assert file("${out.assembled}/X").isDirectory() },
+                { assert file("${out.assembled}/obsm/X_lsi").isDirectory() },
+                { assert file("${out.assembled}/obs/celltype").exists() },
+                { assert file("${out.assembled}/obs/pca_hmetacells").exists() }
+            )
+        }
+    }
+
+    test("a slim object of other cells is refused") {
+        config "./assemble.config"
+        when {
+            process {
+                """
+                input[0] = record(id: 'S1.gex', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
+                                  sources: [file("${projectDir}/tests/data/rna_s2.embeddings.h5ad", checkIfExists: true)],
+                                  obs_columns: null, obs_tables: null, output_prefix: null)
+                """
+            }
+        }
+        then {
+            assert process.failed
+            assert process.stdout.any { line -> line.contains('cells') } || process.stderr.any { line -> line.contains('cells') }
+        }
+    }
+
+    test("stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = record(id: 'S1.gex', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
+                                  sources: [], obs_columns: null, obs_tables: null, output_prefix: null)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert file(process.out[0][0].assembled).name == 'S1.gex.metacells.h5ad'
+        }
+    }
+}

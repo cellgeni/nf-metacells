@@ -1,168 +1,193 @@
 nextflow.enable.types = true
 
-include { INGEST } from '../subworkflows/local/ingest'
-include { REPRESENT_RNA } from '../subworkflows/local/represent_rna'
-include { REPRESENT_ATAC } from '../subworkflows/local/represent_atac'
 include { SEACELLS } from '../modules/cellgeni/seacells'
 include { HMETACELLS } from '../modules/cellgeni/hmetacells'
 include { SCANPY_AGGREGATE } from '../modules/cellgeni/scanpy/aggregate'
-include { ANNDATA_ASSEMBLE } from '../modules/cellgeni/anndata/assemble'
+include { METACELLS_ASSEMBLE } from '../modules/cellgeni/metacells/assemble'
 include { METACELLS_EVALUATE } from '../modules/cellgeni/metacells/evaluate'
-include { Sample; AssayState; StepOutput; Embedding; Membership; Metrics; Metacells; Assembled;
-          MethodFiles } from './types'
+include { METACELLS_PLOT } from '../modules/cellgeni/metacells/plot'
+include { DatasetRow; EmbeddingRow; Master } from '../pipelines/nf-sc-embedding/workflows/types'
+include { Space; Membership; Metrics; Metacells; Assembled; MethodFiles; Plots } from './types'
 
 /*
- * Ingest every assay of each sample, compute the embedding of the sample's membership assay (the
- * --membership_assay when the sample has it, otherwise its only assay) unless --embedding_key names one in the
- * object, then run each selected method on that embedding: PCA for RNA, LSI or spectral (--atac_embedding) for ATAC.
+ * Metacells from nf-sc-embedding's embeddings. Every run of a dataset is a space the methods can run on; they run on
+ * the spaces of each dataset name's --membership_modality (every space with `all`, and a name's other modality when
+ * it has none of that one). Each method writes a `barcode,metacell` table and a JSON summary, which
+ * METACELLS_EVALUATE measures in the same space and METACELLS_PLOT draws on the space's UMAP.
  *
- * Both methods are 2.0 modules: the embedding step output goes in and a `barcode,metacell` table comes out,
- * beside a JSON summary. `scanpy/aggregate` then sums every assay of the sample over that one membership, so
- * paired multiome cells are pooled consistently; `--aggregate_assays membership` keeps it to the assay the
- * membership was built on. Each assay's own object is then assembled from its step outputs and the memberships
- * of its sample, unless `--assemble false`.
+ *   STEP 1   spaces               one per run of a dataset, with the object that holds its embedding and UMAP
+ *   STEP 2   SEACELLS, HMETACELLS  one membership per basis space and method
+ *   STEP 3   METACELLS_EVALUATE   per membership; METACELLS_PLOT per space, every method on one figure
+ *   STEP 4   SCANPY_AGGREGATE     each membership summed over the counts of every dataset of its folder (a shared
+ *                                 folder holds both modalities of the same cells), as --aggregate_modalities says
+ *   STEP 5   METACELLS_ASSEMBLE   per dataset, with --assemble: its counts, its embeddings and one column per
+ *                                 membership of its folder
+ *
+ * Engines: each method's requested engine (cpu, gpu or auto) is resolved here into meta.engine, which
+ * conf/modules.config turns into an accelerator. Under auto, SEACells runs on a GPU from
+ * --seacells_gpu_cells (seacellsEngine), hmetacells always does and the aggregation never does.
  */
 workflow METACELLS {
     take:
-    samples: Channel<Sample>
-    methods: List<String>
-    membership_assay: String
-    cell_metadata: Path?
-    barcode_delimiter: String?
-    embedding_key: String?
-    atac_embedding: String
-    rna_counts_key: String
-    atac_counts_key: String
-    aggregate_assays: String
+    datasets: Channel<DatasetRow>          // nf-sc-embedding's datasets: each counts object and its folder
+    embeddings: Channel<EmbeddingRow>      // its runs: each embedding's obsm keys
+    masters: Channel<Master>               // its folders: each one's slim object of embeddings (null when shared)
+    methods: List<String>                  // seacells, hmetacells
+    membership_modality: String            // gex, atac or all
+    engines: Map<String, String>           // the requested engine per method: seacells, hmetacells, aggregate
+    sizing: Map<String, Integer>           // n_metacells (0: by metacell_size), metacell_size, gpu_cells
+    counts_keys: Map<String, String>       // the counts element per modality
+    aggregate_modalities: String           // all, membership or none
     assemble: Boolean
+    plot: Boolean
 
     main:
-    ingest = INGEST(samples, cell_metadata, barcode_delimiter)
+    // STEP 1: the spaces. Each run is joined to its dataset (by dataset id) and to its folder (by dir): the folder's
+    // slim object holds the embedding, or in a shared folder, which has none, the dataset's own object does.
+    spaces = embeddings
+        .map { e -> record(id: e.id, dataset: e.dataset, modality: e.modality, dir: e.dir, run: e.run,
+                           key: "obsm/${e.key}", umap_key: e.umap_key ? "obsm/${e.umap_key}" : null) }
+        .join(datasets.map { d -> record(dataset: d.id, name: d.name, adata: d.adata, n_obs: d.n_obs) },
+              by: 'dataset')
+        .join(masters.map { m -> record(dir: m.dir, slim: m.embeddings) }, by: 'dir')
+        .map { s -> record(id: s.id, dataset: s.dataset, name: s.name, modality: s.modality, dir: s.dir, run: s.run,
+                           key: s.key, umap_key: s.umap_key, object: s.slim ?: s.adata, n_obs: s.n_obs) }
 
-    bases = samples.map { s -> record(sample: s.id, basis: basisAssay(s, membership_assay)) }
-    basis = ingest.states.join(bases, by: 'sample').filter { st -> st.assay == st.basis }
+    // The spaces the methods run on: those of the membership modality at once; another modality's once every dataset
+    // is known, and only for a name with no dataset of the membership modality. Every dataset maps to a value, so the
+    // collected list is never empty.
+    preferred = spaces.filter { s -> membership_modality == 'all' || s.modality == membership_modality }
+    covered = datasets.map { d -> d.modality == membership_modality ? d.name : '' }.collect()
+    fallback = spaces.filter { s -> membership_modality != 'all' && s.modality != membership_modality }
+        .combine(covered)
+        .filter { s, names -> !names.contains(s.name) }
+        .map { s, _names -> s }
+    basis = preferred.mix(fallback)
 
-    compute = basis.filter { _st -> !embedding_key }
-    rna = REPRESENT_RNA(compute.filter { st -> st.assay == 'rna' }, rna_counts_key)
-    atac = REPRESENT_ATAC(compute.filter { st -> st.assay == 'atac' }, atac_embedding, atac_counts_key)
-    computed = compute.join(
-        rna.embeddings.mix(atac.embeddings)
-            .map { o -> record(id: "${o.sample}.${o.assay}", step: o.step, output: o.output) },
-        by: 'id'
+    // STEP 2: the methods, one task per basis space. meta holds what the config reads: the engine, and for SEACells
+    // the cell count, from which it sizes the task.
+    seacells = SEACELLS(
+        basis.filter { _s -> 'seacells' in methods }.map { s ->
+            record(id: s.id, adata: s.object, embedding: null, embedding_key: s.key, output_prefix: null,
+                   meta: record(engine: seacellsEngine(engines.seacells, s.n_obs, sizing), n_obs: s.n_obs))
+        }
     )
-    // Both methods read the embedding straight from the step output: no assembled copy stands between them
-    embeddings = computed
-        .map { st -> record(id: st.id, sample: st.sample, assay: st.assay, key: "obsm/X_${st.step}",
-                            adata: st.adata, embedding: st.output) }
-        .mix(
-            basis.filter { _st -> embedding_key }
-                .map { st -> record(id: st.id, sample: st.sample, assay: st.assay, key: "obsm/${embedding_key}",
-                                    adata: st.adata, embedding: null) }
-        )
-
-    seacells_in = embeddings.filter { _e -> 'seacells' in methods }
-    seacells = seacells_in.join(
-        SEACELLS(
-            seacells_in.map { e -> record(id: e.id, adata: e.adata, embedding: e.embedding,
-                                          embedding_key: e.key, output_prefix: null) }
-        ),
-        by: 'id'
-    )
-
-    hmetacells_in = embeddings.filter { _e -> 'hmetacells' in methods }
-    hmetacells = hmetacells_in.join(
-        HMETACELLS(
-            hmetacells_in.map { e -> record(id: e.id, adata: e.adata, embedding: e.embedding,
-                                            embedding_key: e.key, output_prefix: null) }
-        ),
-        by: 'id'
+    hmetacells = HMETACELLS(
+        basis.filter { _s -> 'hmetacells' in methods }.map { s ->
+            record(id: s.id, adata: s.object, embedding: null, embedding_key: s.key, output_prefix: null,
+                   meta: record(engine: engines.hmetacells == 'auto' ? 'gpu' : engines.hmetacells))
+        }
     )
 
-    // One record per method run: `assay` is the assay its membership was built on, and the embedding it ran on
-    // comes with it, since that is the space its partition is judged in
-    runs = seacells
-        .map { r -> record(id: "${r.id}.seacells", sample: r.sample, assay: r.assay, method: 'seacells',
-                           adata: r.adata, embedding: r.embedding, key: r.key, membership: r.membership,
-                           summary: r.summary) }
-        .mix(
-            hmetacells.map { r -> record(id: "${r.id}.hmetacells", sample: r.sample, assay: r.assay,
-                                         method: 'hmetacells', adata: r.adata, embedding: r.embedding, key: r.key,
-                                         membership: r.membership, summary: r.summary) }
-        )
+    // runs: one per method run, its outputs on its space (in which its partition is judged), joined by the space's id;
+    // id = <space>.<method>
+    runs = seacells.map { o -> record(space: o.id, method: 'seacells', membership: o.membership, summary: o.summary) }
+        .mix(hmetacells.map { o -> record(space: o.id, method: 'hmetacells', membership: o.membership,
+                                          summary: o.summary) })
+        .join(basis.map { s -> record(space: s.id, dataset: s.dataset, modality: s.modality, dir: s.dir, run: s.run,
+                                      object: s.object, key: s.key, umap_key: s.umap_key) }, by: 'space')
+        .map { r -> record(id: "${r.space}.${r.method}", space: r.space, dataset: r.dataset, modality: r.modality,
+                           dir: r.dir, run: r.run, method: r.method, object: r.object, key: r.key,
+                           umap_key: r.umap_key, membership: r.membership, summary: r.summary) }
+    memberships = runs.map { r -> record(id: r.id, dataset: r.dataset, modality: r.modality, dir: r.dir, run: r.run,
+                                         method: r.method, membership: r.membership) }
 
-    memberships = runs.map { r -> record(id: r.id, sample: r.sample, assay: r.assay, method: r.method,
-                                         membership: r.membership) }
-
-    // Every partition is measured in the embedding its method ran on, so two methods on one sample compare
-    evaluated = METACELLS_EVALUATE(
-        runs.map { r -> record(id: r.id, adata: r.adata, membership: r.membership, embedding: r.embedding,
-                               embedding_key: r.key, output_prefix: null) }
-    ).map { e -> record(id: e.id, metrics: e.metrics, metrics_summary: e.summary) }
-
-    evaluations = runs.join(evaluated, by: 'id')
-    metrics = evaluations.map { r -> record(id: r.id, sample: r.sample, assay: r.assay, method: r.method,
+    // STEP 3: every partition measured in the space its method ran on
+    evaluations = runs.join(
+        METACELLS_EVALUATE(
+            runs.map { r -> record(id: r.id, adata: r.object, membership: r.membership, embedding: null,
+                                   embedding_key: r.key, output_prefix: null) }
+        ).map { e -> record(id: e.id, metrics: e.metrics, metrics_summary: e.summary) },
+        by: 'id'
+    )
+    metrics = evaluations.map { r -> record(id: r.id, dataset: r.dataset, dir: r.dir, run: r.run, method: r.method,
                                             metrics: r.metrics) }
 
     // Both JSON summaries of a run, the method's and the evaluation's, published beside its membership
-    extras = runs.map { r -> record(id: "${r.id}.summary", sample: r.sample, method: r.method,
-                                    files: [r.summary]) }
-        .mix(
-            evaluations.map { r -> record(id: "${r.id}.metrics", sample: r.sample, method: r.method,
-                                          files: [r.metrics_summary]) }
-        )
+    extras = evaluations.map { r -> record(id: r.id, dir: r.dir, run: r.run, method: r.method,
+                                           files: [r.summary, r.metrics_summary]) }
 
-    // One metacell object per membership and assay of the sample, so paired cells are pooled consistently.
-    // `combine` has no record-keyed form -- its `by` takes tuple indices -- so the product is filtered on sample.
-    targets = runs.combine(ingest.states)
-        .filter { run, st -> run.sample == st.sample && (aggregate_assays == 'all' || st.assay == run.assay) }
-        .map { run, st -> record(id: "${run.id}.${st.assay}", sample: run.sample, basis: run.assay,
-                                 assay: st.assay, method: run.method, adata: st.adata,
-                                 membership: run.membership) }
+    // One figure set per space: every method's metacells on the space's UMAP (nf-sc-embedding's; one is computed from
+    // the embedding when it has none). A space has one run per method, so it is drawn as soon as they are in.
+    plot_in = runs.filter { _r -> plot }
+        .map { r -> tuple(r.space, methods.size(), r) }
+        .groupBy()
+        .map { group ->
+            def mine = group[1].toSorted { r -> r.method }
+            def first = mine[0]
+            record(id: "${group[0]}", dataset: first.dataset, dir: first.dir, run: first.run, object: first.object,
+                   key: first.key, umap_key: first.umap_key, memberships: mine.collect { r -> r.membership }.toList(),
+                   names: mine.collect { r -> r.method }.toList())
+        }
+    plots = plot_in.join(
+        METACELLS_PLOT(
+            plot_in.map { p -> record(id: p.id, adata: p.object, embedding: null, embedding_key: p.key,
+                                      umap: p.umap_key ? p.object : null, umap_key: p.umap_key,
+                                      memberships: p.memberships, names: p.names, output_prefix: p.run) }
+        ),
+        by: 'id'
+    ).map { p -> record(id: p.id, dataset: p.dataset, dir: p.dir, run: p.run, plots: p.plots) }
 
+    // STEP 4: each membership summed over every dataset of its folder (with --aggregate_modalities membership, over
+    // its own dataset only). `combine` has no record-keyed form, so the product is filtered on the folder.
+    targets = runs.filter { _r -> aggregate_modalities != 'none' }
+        .combine(datasets)
+        .filter { r, d -> r.dir == d.dir && (aggregate_modalities == 'all' || d.id == r.dataset) }
+        .map { r, d -> record(id: "${r.id}.${d.modality}", dataset: d.id, dir: r.dir, run: r.run, method: r.method,
+                              basis: r.modality, modality: d.modality, adata: d.adata, membership: r.membership) }
     metacells = targets.join(
         SCANPY_AGGREGATE(
             targets.map { t -> record(id: t.id, adata: t.adata, membership: t.membership,
-                                      counts_key: t.assay == 'rna' ? rna_counts_key : atac_counts_key,
-                                      output_prefix: null) }
+                                      counts_key: counts_keys[t.modality], output_prefix: null,
+                                      meta: record(engine: engines.aggregate == 'auto' ? 'cpu' : engines.aggregate)) }
+        ).map { o -> record(id: o.id, metacells: o.metacells) },
+        by: 'id'
+    ).map { t -> record(id: t.id, dataset: t.dataset, dir: t.dir, run: t.run, method: t.method, basis: t.basis,
+                        modality: t.modality, metacells: t.metacells) }
+
+    // STEP 5: the metacells object of every dataset with memberships in its folder: its counts object, the folder's
+    // slim object (none in a shared folder, whose dataset objects hold their embeddings) and one obs column per
+    // membership of the folder, <run>_<method>. Memberships label cells, so a shared folder's two datasets get the
+    // same columns. The memberships are gathered once they are all in (toList: an empty list when there are none, so
+    // every dataset still comes out, without an object).
+    folders = datasets.map { d -> record(id: d.id, dir: d.dir, adata: d.adata) }
+        .join(masters.map { m -> record(dir: m.dir, slim: m.embeddings) }, by: 'dir')
+        .combine(memberships.toList())
+        .map { d, found ->
+            def mine = found.findAll { m -> m.dir == d.dir }.toSorted { m -> "${m.run}_${m.method}" }
+            record(id: d.id, dir: d.dir, adata: d.adata, slim: d.slim, assemble: assemble && !mine.isEmpty(),
+                   columns: mine.collect { m -> "${m.run}_${m.method}" }.toList(),
+                   tables: mine.collect { m -> m.membership }.toList())
+        }
+    to_assemble = folders.filter { d -> d.assemble }
+    assembled = to_assemble.join(
+        METACELLS_ASSEMBLE(
+            to_assemble.map { d -> record(id: d.id, adata: d.adata, sources: d.slim ? [d.slim] : [],
+                                          obs_columns: d.columns, obs_tables: d.tables, output_prefix: null) }
         ),
         by: 'id'
-    ).map { t -> record(id: t.id, sample: t.sample, basis: t.basis, assay: t.assay, method: t.method,
-                        metacells: t.metacells) }
-
-    // The final object of an assay: its base object with that assay's step outputs written in and one obs column
-    // per method run of the sample, since one membership labels the same cells in every assay of it.
-    to_assemble = ingest.states.filter { _st -> assemble }
-        .combine(rna.steps.mix(atac.steps).collect())
-        .combine(memberships.collect())
-        .map { st, steps, found ->
-            def mine = found.findAll { m -> m.sample == st.sample }.toSorted { a, b -> a.method <=> b.method }
-            record(id: st.id, adata: st.adata,
-                   sources: steps.findAll { o -> o.sample == st.sample && o.assay == st.assay }
-                       .collect { o -> o.output }.toSorted(),
-                   obs_columns: mine.collect { m -> m.method },
-                   obs_tables: mine.collect { m -> m.membership },
-                   output_prefix: null)
-        }
-
-    assembled = ingest.states.join(ANNDATA_ASSEMBLE(to_assemble), by: 'id')
-        .map { st -> record(id: st.id, sample: st.sample, assay: st.assay, assembled: st.assembled) }
+    ).map { a -> record(id: a.id, dir: a.dir, assembled: a.assembled) }
+        .mix(folders.filter { d -> !d.assemble }.map { d -> record(id: d.id, dir: d.dir, assembled: null) })
 
     emit:
-    states: Channel<AssayState> = ingest.states
-    written: Channel<AssayState> = ingest.written
-    representations: Channel<StepOutput> = rna.steps.mix(atac.steps)
-    embeddings: Channel<Embedding> = embeddings
+    spaces: Channel<Space> = spaces
     memberships: Channel<Membership> = memberships
     metrics: Channel<Metrics> = metrics
+    method_files: Channel<MethodFiles> = extras
+    plots: Channel<Plots> = plots
     metacells: Channel<Metacells> = metacells
-    assembled: Channel<Assembled> = assembled
-    extras: Channel<MethodFiles> = extras
+    assembled: Channel<Assembled> = assembled  // one per dataset, its object null when it has none
 }
 
-def basisAssay(s: Sample, preferred: String) -> String {
-    if (preferred == 'atac') {
-        return s.atac ? 'atac' : 'rna'
+// SEACells' engine: as requested, or under auto the GPU from --seacells_gpu_cells. An iteration costs cells x
+// metacells², so a fit's size is the cell count that costs as much at 75 cells per metacell; from
+// --seacells_gpu_cells such cells (default 100,000), a CPU fit would take more than about 4 h.
+def seacellsEngine(requested: String, n_obs: Integer, sizing: Map<String, Integer>) -> String {
+    if (requested != 'auto') {
+        return requested
     }
-    return s.rna ? 'rna' : 'atac'
+    def n = n_obs * 1.0
+    def k = sizing.n_metacells > 0 ? sizing.n_metacells * 1.0 : n / sizing.metacell_size
+    def g = sizing.gpu_cells * 1.0
+    return n * k * k * 75 * 75 >= g * g * g ? 'gpu' : 'cpu'
 }
-

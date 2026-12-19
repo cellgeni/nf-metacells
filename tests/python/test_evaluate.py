@@ -79,6 +79,15 @@ def test_a_partition_that_ignores_the_blobs_scores_worse(blobs):
     assert good["purity"].median() == 1.0 and bad["purity"].median() < 0.5
 
 
+def test_a_missing_label_column_is_skipped(blobs):
+    # --label_key serves every dataset of a run, and some may not have it
+    write_membership("m.csv", blobs, ["mc0"] * 50 + ["mc1"] * 50)
+    evaluate("--adata", "base.h5ad", "--prefix", "S1", "--membership", "m.csv", "--labels", "no_such_column")
+
+    metrics, summary = read()
+    assert "purity" not in metrics and summary["labels"] is None
+
+
 def test_what_is_undefined_is_left_empty(blobs):
     write_membership("m.csv", blobs, ["mc0"] * 99 + ["mc1"])
     evaluate("--adata", "base.h5ad", "--prefix", "S1", "--membership", "m.csv")

@@ -1,7 +1,7 @@
 """GPU smoke test of the rapids-singlecell image: the CUDA stack runs on the farm driver (550, CUDA 12.4).
 
-Covers the GPU paths nf-metacells uses: rapids-singlecell preprocessing, cuML/cuVS neighbours, a CuPy RawKernel
-compiled through NVRTC (as the CuPy spectral port does), cupyx svds/eigsh (LSI, spectral) and the scio GPU helpers.
+Covers the GPU paths nf-metacells uses: cuML/cuVS neighbours on an embedding (hmetacells), rapids-singlecell's
+aggregate (scanpy/aggregate), the scio GPU helpers and scikit-network (hmetacells' hierarchies, on the CPU).
 Prints one SMOKE_REPORT JSON line; exits non-zero when a check fails.
 
     python tests/gpu/smoke_rapids.py        (with shared/python on PYTHONPATH for the scio checks)
@@ -13,6 +13,7 @@ import time
 
 import anndata as ad
 import numpy as np
+import pandas as pd
 import scipy.sparse as sp
 
 report = {"image": "rapids-singlecell", "ok": True}
@@ -39,8 +40,6 @@ counts = sp.csr_matrix(rng.poisson(rng.gamma(0.6, 1.5, size=(k, n_genes))[labels
 adata = ad.AnnData(counts)
 
 import cupy as cp  # noqa: E402
-import cupyx.scipy.sparse as cpsp  # noqa: E402
-from cupyx.scipy.sparse.linalg import LinearOperator, eigsh, svds  # noqa: E402
 
 props = cp.cuda.runtime.getDeviceProperties(0)
 report.update(
@@ -69,38 +68,12 @@ except ImportError:
 
 import rapids_singlecell as rsc  # noqa: E402
 
+embedding = rng.normal(size=(n_cells, 30)).astype(np.float32) + 4 * rng.normal(size=(k, 30)).astype(np.float32)[labels]
+cells = ad.AnnData(np.zeros((n_cells, 1), dtype=np.float32), obsm={"X_pca": embedding})
+check("neighbors", lambda: rsc.pp.neighbors(cells, n_neighbors=15, use_rep="X_pca"))
+adata.obs["metacell"] = pd.Categorical(labels.astype(str))
 check("to_gpu", lambda: rsc.get.anndata_to_GPU(adata))
-check("normalize_total", lambda: rsc.pp.normalize_total(adata, target_sum=1e4))
-check("log1p", lambda: rsc.pp.log1p(adata))
-check("hvg_seurat", lambda: rsc.pp.highly_variable_genes(adata, n_top_genes=1000, flavor="seurat"))
-check("pca", lambda: rsc.pp.pca(adata, n_comps=30))
-check("neighbors", lambda: rsc.pp.neighbors(adata, n_neighbors=15))
-report["n_hvg"] = int(adata.var["highly_variable"].sum()) if "highly_variable" in adata.var else None
-
-kernel = cp.RawKernel(
-    r"""
-extern "C" __global__ void scale_rows(const int* indptr, float* data, const float* s, int n) {
-    int i = blockDim.x * blockIdx.x + threadIdx.x;
-    if (i < n) for (int j = indptr[i]; j < indptr[i + 1]; j++) data[j] *= s[i];
-}""",
-    "scale_rows",
-)
-
-
-def rawkernel():
-    m = cpsp.csr_matrix(counts)
-    before = float(m.data.sum())
-    kernel(((n_cells + 255) // 256,), (256,), (m.indptr.astype(cp.int32), m.data, cp.full(n_cells, 0.5, cp.float32), cp.int32(n_cells)))
-    if abs(float(m.data.sum()) - 0.5 * before) > 1e-3 * before:
-        raise ValueError("RawKernel result is wrong")
-
-
-check("rawkernel_nvrtc", rawkernel)
-m = cpsp.csr_matrix(counts)
-check("svds_k30", lambda: svds(m, k=30) and None)
-normalized = m.multiply(1.0 / cp.sqrt(m.multiply(m).sum(axis=1))).tocsr()
-operator = LinearOperator((n_cells, n_cells), matvec=lambda v: normalized @ (normalized.T @ v), dtype=cp.float32)
-check("eigsh_k30", lambda: eigsh(operator, k=30, which="LM") and None)
+check("aggregate_sum", lambda: rsc.get.aggregate(adata, by="metacell", func="sum", return_sparse=True) and None)
 
 
 def sknetwork():

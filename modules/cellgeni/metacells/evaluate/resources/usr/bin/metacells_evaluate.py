@@ -61,10 +61,14 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"{args.membership}: none of its barcodes are cells of {args.adata}")
 
     annotation = None
-    if args.labels:
-        annotation = pd.Series(reader.read(f"obs/{args.labels}")).astype("object")
+    labels = args.labels
+    if labels and not reader.has(f"obs/{labels}"):  # one setting serves every dataset: skip it where it is missing
+        scio.log.warning("obs/%s is not in %s: no purity", labels, args.adata)
+        labels = None
+    if labels:
+        annotation = pd.Series(reader.read(f"obs/{labels}")).astype("object")
         if len(annotation) != reader.n_obs:
-            raise SystemExit(f"obs/{args.labels} has {len(annotation)} values for {reader.n_obs} cells")
+            raise SystemExit(f"obs/{labels} has {len(annotation)} values for {reader.n_obs} cells")
 
     names = np.array(sorted(set(membership[assigned])))
     # The scale compactness is reported against: the spread of the assigned cells over the whole embedding
@@ -105,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
                    for name in ("compactness", "separation", "purity") if name in metrics},
         "embedding_key": args.embedding_key,
         "embedding_variance": total,
-        "labels": args.labels,
+        "labels": labels,
         "membership": Path(args.membership).name,
         "versions": scio.versions("anndata", "scikit-learn"),
     }

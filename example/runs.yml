@@ -1,0 +1,5 @@
+# The embeddings nf-sc-embedding computes for every dataset; the methods run on the gex one (--membership_modality)
+- route: gex:pca
+  hvg_n_top_genes: 2000
+  pca_n_comps: 50
+- route: atac:lsi

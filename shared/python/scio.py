@@ -7,25 +7,19 @@ published on their own, so each carries a copy) and CI fails when a copy drifts.
 Element keys follow the AnnData store: layers/<name>, obsm/<name>, varm/<name>, obsp/<name>, varp/<name>,
 obs/<column>, var/<column>, uns/<key>, and X or raw/X for reading counts.
 
-Reading: Reader(base, sources) looks a key up in the sources first (raw step directories, slim or full AnnData
-stores, in the given order) and then in the base object. Every source must hold the same cells and features as the
-base, in the same order; anything else fails before a step computes on misaligned data.
+Reading: Reader(base, sources) looks a key up in the sources first (AnnData stores, in the given order) and then in
+the base object. Every source must hold the base's cells in the same order, and its features too unless it holds
+none (a slim object of obs and obsm, such as nf-sc-embedding's <dataset>.embeddings.h5ad); anything else fails
+before a step computes on misaligned data.
 
-Writing: Writer(reader, step, prefix, mode) collects the new elements of a step and writes them in one of three modes
-
-    raw     <prefix>.<step>.raw/          one file per element, laid out like the AnnData store, and manifest.json
-    slim    <prefix>.<step>.h5ad|.zarr    obs/var names and the new elements only
-    attach  <prefix>.<step>.h5ad|.zarr    a copy of the base object plus the new elements
-
-Raw files: dense arrays .npy; sparse matrices .npz (uncompressed) or .mtx; obs/var columns go to obs.csv/var.csv;
-uns entries to uns/<key>.json. The manifest records the shape, digests of the obs and var names, every element's
-file, encoding and dtype, the step parameters and tool versions. Slim and attach objects keep the same manifest as
-a JSON string in uns['nf_metacells'][<step>].
+Writing: Writer(reader, step, prefix) writes <prefix>.<step>.h5ad|.zarr, a copy of the base object plus the step's
+new elements. Its manifest records the shape, digests of the obs and var names, every element's encoding and dtype,
+the step parameters and tool versions, as a JSON string in uns['nf_metacells'][<step>].
 
 Command line (modules ship scio.py on their PATH):
 
     scio.py version <distribution>    installed version, for the versions topic of a module
-    scio.py describe <path>           elements of a step output or AnnData store, with shapes and dtypes
+    scio.py describe <path>           elements of an AnnData store
 """
 
 from __future__ import annotations
@@ -46,16 +40,13 @@ from typing import Any, Generator, Iterable
 
 import numpy as np
 import pandas as pd
-import scipy.io
 import scipy.sparse as sp
 
-__version__ = "1.0.0"
+__version__ = "2.0.0"
 
 SCHEMA = "nf-metacells/step-output"
 SCHEMA_VERSION = 1
-MODES = ("raw", "slim", "attach")
 ADATA_FORMATS = ("h5ad", "zarr")
-SPARSE_FORMATS = ("npz", "mtx")
 MATRIX_GROUPS = ("layers", "obsm", "varm", "obsp", "varp")
 FRAME_GROUPS = ("obs", "var")
 UNS_KEY = "nf_metacells"
@@ -106,18 +97,14 @@ def names_digest(names: Iterable[Any]) -> str:
 # Stores ---------------------------------------------------------------------------------------------------------
 
 
-def open_store(path: str | Path) -> RawStore | AnnDataStore:
-    """A raw step directory (with manifest.json), an .h5ad file or a .zarr store."""
+def open_store(path: str | Path) -> AnnDataStore:
+    """An .h5ad file or a .zarr store."""
     path = Path(path)
-    if path.is_dir() and (path / "manifest.json").is_file():
-        return RawStore(path)
     if path.is_file() and path.suffix == ".h5ad":
         return AnnDataStore(path, "h5ad")
     if path.is_dir() and (path.suffix == ".zarr" or (path / "zarr.json").is_file() or (path / ".zgroup").is_file()):
         return AnnDataStore(path, "zarr")
-    if path.is_dir():
-        raise ValueError(f"{path} is a directory without manifest.json: raw step outputs need their manifest")
-    raise ValueError(f"{path}: expected a raw step directory, an .h5ad file or a .zarr store")
+    raise ValueError(f"{path}: expected an .h5ad file or a .zarr store")
 
 
 class AnnDataStore:
@@ -197,46 +184,6 @@ def _columns(frame_group: Any) -> list[str]:
     return [] if order is None else [str(c) for c in np.atleast_1d(order)]
 
 
-class RawStore:
-    """A raw step directory: element files and manifest.json."""
-
-    def __init__(self, path: Path):
-        self.path = path
-        manifest = json.loads((path / "manifest.json").read_text())
-        if manifest.get("schema") != SCHEMA:
-            raise ValueError(f"{path}/manifest.json is not an nf-metacells step manifest")
-        if manifest.get("version", 0) > SCHEMA_VERSION:
-            raise ValueError(f"{path} was written by a newer scio (layout version {manifest['version']})")
-        self.manifest = manifest
-        self._frames: dict[str, pd.DataFrame] = {}
-
-    def has(self, key: str) -> bool:
-        return key in self.manifest["elements"]
-
-    def keys(self) -> list[str]:
-        return list(self.manifest["elements"])
-
-    def read(self, key: str) -> Any:
-        if key not in self.manifest["elements"]:
-            raise KeyError(f"{key} is not in {self.path}")
-        spec = self.manifest["elements"][key]
-        file = self.path / spec["path"]
-        encoding = spec["encoding"]
-        if encoding == "dense":
-            return np.load(file, allow_pickle=False)
-        if encoding in ("csr", "csc"):
-            matrix = sp.load_npz(file) if file.suffix == ".npz" else scipy.io.mmread(file, spmatrix=False)
-            matrix = sp.csr_matrix(matrix) if encoding == "csr" else sp.csc_matrix(matrix)
-            return matrix.astype(spec["dtype"], copy=False)
-        if encoding == "column":
-            if spec["path"] not in self._frames:
-                self._frames[spec["path"]] = pd.read_csv(file, dtype=str, keep_default_na=False, index_col=0)
-            return _decode_column(self._frames[spec["path"]][split_key(key)[1]], spec)
-        if encoding == "json":
-            return _from_json(json.loads(file.read_text()))
-        raise ValueError(f"{self.path}: unknown encoding {encoding!r} for {key}")
-
-
 # Columns and JSON ----------------------------------------------------------------------------------------------
 
 
@@ -258,24 +205,6 @@ def _column_spec(values: pd.Series) -> dict[str, Any]:
     raise TypeError(f"column {values.name}: dtype {dtype} is not supported (use numbers, booleans, strings or categories)")
 
 
-def _decode_column(text: pd.Series, spec: dict[str, Any]) -> Any:
-    """CSV strings back to the recorded dtype; 'nan' marks missing values."""
-    if spec["dtype"] == "category":
-        categories = pd.Index(spec["categories"]).astype(spec["categories_dtype"])
-        lookup = {str(c): c for c in categories}
-        return pd.Categorical(text.map(lookup), categories=categories, ordered=spec["ordered"])
-    dtype = pd.api.types.pandas_dtype(spec["dtype"])
-    if pd.api.types.is_bool_dtype(dtype):
-        if isinstance(dtype, np.dtype):
-            if not text.isin(["True", "False"]).all():
-                raise ValueError(f"column {text.name}: missing or invalid values in a bool column")
-            return (text == "True").to_numpy()
-        return text.map({"True": True, "False": False}).astype(dtype).array
-    if pd.api.types.is_numeric_dtype(dtype):
-        return pd.Series(pd.to_numeric(text.mask(text == "nan"))).astype(dtype).array
-    return text.astype(dtype).array
-
-
 def _to_json(value: Any) -> Any:
     if isinstance(value, dict):
         return {str(k): _to_json(v) for k, v in value.items()}
@@ -292,28 +221,11 @@ def _to_json(value: Any) -> Any:
     raise TypeError(f"cannot store a {type(value).__name__} in uns: use dicts, lists, arrays, numbers and strings")
 
 
-def _from_json(value: Any) -> Any:
-    """Lists of numbers or strings come back as numpy arrays, as anndata reads uns."""
-    if isinstance(value, dict):
-        return {k: _from_json(v) for k, v in value.items()}
-    if isinstance(value, list):
-        try:
-            array = np.asarray(value)
-        except ValueError:  # ragged
-            array = None
-        if array is not None and array.dtype.kind in "biuf":
-            return array
-        if array is not None and array.dtype.kind == "U":
-            return array.astype(object)
-        return [_from_json(v) for v in value]
-    return value
-
-
 # Reader ---------------------------------------------------------------------------------------------------------
 
 
 class Reader:
-    """The base object and the step outputs a step reads from, checked to hold the same cells and features."""
+    """The base object and the objects a step reads from, checked to hold the same cells (and features)."""
 
     def __init__(self, base: str | Path, sources: Iterable[str | Path | None] = ()):
         store = open_store(base)
@@ -325,7 +237,7 @@ class Reader:
         self.n_obs, self.n_vars = len(self.obs_names), len(self.var_names)
         self.obs_digest = names_digest(self.obs_names)
         self.var_digest = names_digest(self.var_names)
-        self.sources: list[RawStore | AnnDataStore] = []
+        self.sources: list[AnnDataStore] = []
         for source in sources:
             if source is None or str(source) == "":
                 continue
@@ -333,13 +245,11 @@ class Reader:
             self._check_aligned(opened)
             self.sources.append(opened)
 
-    def _check_aligned(self, store: RawStore | AnnDataStore) -> None:
-        if isinstance(store, RawStore):
-            m = store.manifest
-            n_obs, n_vars, obs_digest, var_digest = m["n_obs"], m["n_vars"], m["obs_names_sha256"], m["var_names_sha256"]
-        else:
-            obs, var = store.names("obs"), store.names("var")
-            n_obs, n_vars, obs_digest, var_digest = len(obs), len(var), names_digest(obs), names_digest(var)
+    def _check_aligned(self, store: AnnDataStore) -> None:
+        obs, var = store.names("obs"), store.names("var")
+        n_obs, n_vars, obs_digest, var_digest = len(obs), len(var), names_digest(obs), names_digest(var)
+        if n_vars == 0:  # a slim object (obs and obsm only): its cells are what must match
+            n_vars, var_digest = self.n_vars, self.var_digest
         if (n_obs, n_vars) != (self.n_obs, self.n_vars):
             raise AlignmentError(
                 f"{store.path} holds {n_obs} cells x {n_vars} features but the base object {self.base.path.name} "
@@ -353,7 +263,7 @@ class Reader:
                     "(same count, other names or another order)"
                 )
 
-    def find(self, key: str) -> RawStore | AnnDataStore | None:
+    def find(self, key: str) -> AnnDataStore | None:
         split_key(key)
         for store in (*self.sources, self.base):
             if store.has(key):
@@ -391,33 +301,22 @@ _STEP_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 
 
 class Writer:
-    """The new elements of one step, written in raw, slim or attach mode."""
+    """The new elements of one step, written into a copy of the base object."""
 
-    def __init__(
-        self,
-        reader: Reader,
-        step: str,
-        prefix: str,
-        mode: str = "raw",
-        adata_format: str = "h5ad",
-        sparse_format: str = "npz",
-    ):
+    def __init__(self, reader: Reader, step: str, prefix: str, adata_format: str = "h5ad"):
         if not _STEP_NAME.match(step):
             raise ValueError(f"step name {step!r}: use lower-case letters, digits and underscores")
-        for value, allowed in ((mode, MODES), (adata_format, ADATA_FORMATS), (sparse_format, SPARSE_FORMATS)):
-            if value not in allowed:
-                raise ValueError(f"{value!r} is not one of {', '.join(allowed)}")
+        if adata_format not in ADATA_FORMATS:
+            raise ValueError(f"{adata_format!r} is not one of {', '.join(ADATA_FORMATS)}")
         self.reader = reader
         self.step = step
         self.prefix = prefix
-        self.mode = mode
         self.adata_format = adata_format
-        self.sparse_format = sparse_format
         self.elements: dict[str, Any] = {}
 
     @property
     def path(self) -> Path:
-        return Path(f"{self.prefix}.{self.step}.{'raw' if self.mode == 'raw' else self.adata_format}")
+        return Path(f"{self.prefix}.{self.step}.{self.adata_format}")
 
     def add(self, key: str, value: Any) -> Writer:
         group, name = split_key(key)
@@ -433,7 +332,7 @@ class Writer:
             _check_shape(key, value.shape, r.n_obs, r.n_vars)
             _column_spec(value)
         elif group == "uns":
-            _to_json(value)  # every mode must accept what a step writes, and raw mode stores JSON
+            _to_json(value)  # what a step writes to uns must be plain data
         else:
             if sp.issparse(value):
                 value = value if value.format in ("csr", "csc") else value.tocsr()
@@ -448,9 +347,7 @@ class Writer:
         return self
 
     def write(self, params: dict[str, Any] | None = None, versions: dict[str, str] | None = None) -> Path:
-        if not self.elements and self.mode != "attach":  # attach mode with nothing new is a copy with a manifest
-            raise ValueError("nothing to write: add elements first")
-        out = self.path
+        out = self.path  # with nothing new, a copy of the base with this step's manifest
         if out.is_dir():
             shutil.rmtree(out)
         elif out.exists():
@@ -461,7 +358,6 @@ class Writer:
             "version": SCHEMA_VERSION,
             "step": self.step,
             "prefix": self.prefix,
-            "mode": self.mode,
             "n_obs": r.n_obs,
             "n_vars": r.n_vars,
             "obs_names_sha256": r.obs_digest,
@@ -470,57 +366,9 @@ class Writer:
             "params": _to_json(params or {}),
             "versions": dict(versions or {}),
         }
-        {"raw": self._write_raw, "slim": self._write_slim, "attach": self._write_attach}[self.mode](out, manifest)
+        self._write_attach(out, manifest)
         log.info("wrote %s: %s", out, ", ".join(self.elements))
         return out
-
-    def _write_raw(self, out: Path, manifest: dict[str, Any]) -> None:
-        out.mkdir()
-        frames: dict[str, dict[str, pd.Series]] = {}
-        for key, value in self.elements.items():
-            group, name = split_key(key)
-            spec = manifest["elements"][key]
-            if group in FRAME_GROUPS:
-                spec["path"] = f"{group}.csv"
-                frames.setdefault(group, {})[name] = value
-                continue
-            if group == "uns":
-                spec["path"] = f"uns/{name}.json"
-            elif sp.issparse(value):
-                spec["path"] = f"{group}/{name}.{self.sparse_format}"
-            else:
-                spec["path"] = f"{group}/{name}.npy"
-            file = out / spec["path"]
-            file.parent.mkdir(parents=True, exist_ok=True)
-            if group == "uns":
-                file.write_text(json.dumps(_to_json(value), indent=2) + "\n")
-            elif not sp.issparse(value):
-                np.save(file, value, allow_pickle=False)
-            elif self.sparse_format == "npz":
-                sp.save_npz(file, value, compressed=False)
-            else:
-                scipy.io.mmwrite(file, value)
-        for group, columns in frames.items():
-            names = self.reader.obs_names if group == "obs" else self.reader.var_names
-            frame = pd.DataFrame({name: s.array for name, s in columns.items()}, index=pd.Index(names, name="_index"))
-            frame.to_csv(out / f"{group}.csv", na_rep="nan")
-        (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-
-    def _write_slim(self, out: Path, manifest: dict[str, Any]) -> None:
-        import anndata as ad
-
-        r = self.reader
-        adata = ad.AnnData(obs=pd.DataFrame(index=pd.Index(r.obs_names)), var=pd.DataFrame(index=pd.Index(r.var_names)))
-        for key, value in self.elements.items():
-            group, name = split_key(key)
-            if group in FRAME_GROUPS:
-                getattr(adata, group)[name] = value.array
-            elif group == "uns":
-                adata.uns[name] = value
-            else:
-                getattr(adata, group)[name] = value
-        adata.uns[UNS_KEY] = {self.step: json.dumps(manifest)}
-        _write_adata(adata, out)
 
     def _write_attach(self, out: Path, manifest: dict[str, Any]) -> None:
         from anndata.io import read_elem, write_elem
@@ -636,22 +484,6 @@ def to_cpu(x: Any) -> Any:
 # Command line ---------------------------------------------------------------------------------------------------
 
 
-def add_io_arguments(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
-    """The options every step script shares."""
-    io = parser.add_argument_group("input and output")
-    io.add_argument("--adata", required=True, type=Path, help="base AnnData object (.h5ad or .zarr)")
-    io.add_argument("--prefix", required=True, help="output name prefix, usually the record id")
-    io.add_argument("--output-mode", choices=MODES, default="raw", help="raw directory, slim object or full copy")
-    io.add_argument("--adata-format", choices=ADATA_FORMATS, default="h5ad", help="object format (slim, attach)")
-    io.add_argument("--sparse-format", choices=SPARSE_FORMATS, default="npz", help="sparse matrix files (raw)")
-    io.add_argument("--gpu", action="store_true", help="compute on the GPU")
-    return parser
-
-
-def writer_from_args(reader: Reader, step: str, args: argparse.Namespace) -> Writer:
-    return Writer(reader, step, args.prefix, args.output_mode, args.adata_format, args.sparse_format)
-
-
 def versions(*packages: str) -> dict[str, str]:
     """Python, scio and the installed versions of the given distributions, for the manifest."""
     found = {"python": platform.python_version(), "scio": __version__}
@@ -668,16 +500,9 @@ def setup_logging(level: int = logging.INFO) -> None:
 
 
 def describe(path: str | Path) -> list[str]:
-    """One line per element of a step output or AnnData store."""
+    """One line per element of an AnnData store."""
     store = open_store(path)
     lines = []
-    if isinstance(store, RawStore):
-        m = store.manifest
-        lines.append(f"{store.path}: step {m['step']} ({m['mode']}), {m['n_obs']} cells x {m['n_vars']} features")
-        for key, spec in m["elements"].items():
-            shape = " x ".join(map(str, spec.get("shape", [])))
-            lines.append(f"  {key}  {spec['encoding']} {spec.get('dtype', '')} {shape}".rstrip())
-        return lines
     obs, var = store.names("obs"), store.names("var")
     lines.append(f"{store.path}: {store.kind}, {len(obs)} cells x {len(var)} features")
     lines += [f"  {key}" for key in store.keys()]
@@ -688,7 +513,7 @@ def _main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="scio.py", description="nf-metacells step input/output helper")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("version", help="print the installed version of a distribution").add_argument("distribution")
-    commands.add_parser("describe", help="list the elements of a step output or AnnData store").add_argument("path")
+    commands.add_parser("describe", help="list the elements of an AnnData store").add_argument("path")
     args = parser.parse_args(argv)
     if args.command == "version":
         print(importlib.metadata.version(args.distribution))

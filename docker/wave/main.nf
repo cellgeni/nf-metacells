@@ -7,14 +7,6 @@ process SCANPY_IMAGE {
     'true'
 }
 
-process SNAPATAC2_IMAGE {
-    conda "${projectDir}/../snapatac2/environment.yml"
-
-    script:
-    'true'
-}
-
 workflow {
     SCANPY_IMAGE()
-    SNAPATAC2_IMAGE()
 }

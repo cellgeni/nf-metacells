@@ -1,6 +1,5 @@
-"""Tests for scio: every output mode x object format x sparse format x element type, alignment checks, errors."""
+"""Tests for scio: every object format x element type, slim sources, alignment checks, errors."""
 
-import argparse
 import hashlib
 import importlib.metadata
 import json
@@ -88,8 +87,7 @@ def assert_same(key, got, want):
     elif isinstance(want, np.ndarray) and want.dtype == object:
         assert list(got) == list(want)
     elif isinstance(want, np.ndarray):
-        if group != "uns":  # uns arrays go through JSON in raw mode (float32 -> float64)
-            assert got.dtype == want.dtype
+        assert got.dtype == want.dtype
         np.testing.assert_allclose(got, want, rtol=1e-6)
     else:
         assert got == want
@@ -117,29 +115,20 @@ def write_step(base, step="test", sources=(), **kwargs):
 
 
 def manifest_of(path):
-    if path.is_dir() and (path / "manifest.json").exists():
-        return json.loads((path / "manifest.json").read_text())
     adata = ad.read_zarr(path) if path.suffix == ".zarr" else ad.read_h5ad(path)
     return {step: json.loads(text) for step, text in adata.uns[scio.UNS_KEY].items()}
 
 
-# The sparse format applies to raw outputs, the object format to slim and attach outputs
-OUTPUTS = [("raw", "h5ad", "npz"), ("raw", "h5ad", "mtx")] + [
-    (mode, adata_format, "npz") for mode in ("slim", "attach") for adata_format in scio.ADATA_FORMATS
-]
-
-
-@pytest.mark.parametrize(("mode", "adata_format", "sparse_format"), OUTPUTS)
-def test_round_trip(base, out_dir, mode, adata_format, sparse_format):
-    out = write_step(base, mode=mode, adata_format=adata_format, sparse_format=sparse_format)
-    assert out.name == f"S1.rna.test.{'raw' if mode == 'raw' else adata_format}"
+@pytest.mark.parametrize("adata_format", scio.ADATA_FORMATS)
+def test_round_trip(base, out_dir, adata_format):
+    out = write_step(base, adata_format=adata_format)
+    assert out.name == f"S1.rna.test.{adata_format}"
     reader = scio.Reader(base, [out])
     for key, value in new_elements().items():
         assert reader.where(key) == out
         assert_same(key, reader.read(key), value)
-    manifest = manifest_of(out)
-    manifest = manifest if mode == "raw" else manifest["test"]
-    assert manifest["schema"] == scio.SCHEMA and manifest["step"] == "test" and manifest["mode"] == mode
+    manifest = manifest_of(out)["test"]
+    assert manifest["schema"] == scio.SCHEMA and manifest["step"] == "test"
     assert (manifest["n_obs"], manifest["n_vars"]) == (N_OBS, N_VARS)
     assert manifest["obs_names_sha256"] == scio.names_digest(f"c{i}" for i in range(N_OBS))
     assert manifest["params"] == {"n_comps": 5, "flavor": None}
@@ -149,20 +138,9 @@ def test_round_trip(base, out_dir, mode, adata_format, sparse_format):
     assert manifest["elements"]["var/leiden"]["categories"] == [0, 1, 2]
 
 
-def test_raw_layout(base, out_dir):
-    out = write_step(base, sparse_format="mtx")
-    files = sorted(str(p.relative_to(out)) for p in out.rglob("*") if p.is_file())
-    assert files == [
-        "layers/log1p.mtx", "layers/scaled.npy", "manifest.json", "obs.csv", "obsm/X_pca.npy",
-        "obsp/connectivities.mtx", "obsp/distances.mtx", "uns/pca.json", "var.csv", "varm/PCs.npy",
-    ]
-    var = pd.read_csv(out / "var.csv", index_col=0)
-    assert var.index.name == "_index" and list(var.index[:2]) == ["g0", "g1"]
-
-
 def test_attach_keeps_the_base(base, out_dir):
     before = tree_digest(base)
-    out = write_step(base, mode="attach", adata_format=base.suffix[1:])
+    out = write_step(base, adata_format=base.suffix[1:])
     assert tree_digest(base) == before
     adata = ad.read_zarr(out) if out.suffix == ".zarr" else ad.read_h5ad(out)
     original = make_adata()
@@ -175,34 +153,51 @@ def test_attach_keeps_the_base(base, out_dir):
 
 
 def test_attach_chain_keeps_every_manifest(base, out_dir):
-    first = write_step(base, step="first", mode="attach", adata_format="h5ad")
-    second = write_step(first, step="second", mode="attach", adata_format="h5ad")
+    first = write_step(base, step="first")
+    second = write_step(first, step="second")
     assert set(manifest_of(second)) == {"first", "second"}
 
 
-def test_slim_holds_only_the_new_elements(base, out_dir):
-    out = write_step(base, mode="slim", adata_format="zarr")
-    adata = ad.read_zarr(out)
-    assert adata.X is None and adata.shape == (N_OBS, N_VARS)
-    assert set(adata.layers) == {"log1p", "scaled"} and set(adata.obsm) == {"X_pca"}
-    assert set(adata.obs.columns) == {"n_counts", "cluster", "flag", "label"}
+def slim_object(tmp_path, reverse_obs=False, n_obs=N_OBS):
+    """An object of obs and obsm only, as nf-sc-embedding's <dataset>.embeddings.h5ad."""
+    full = make_adata(reverse_obs=reverse_obs)[:n_obs]
+    rng = np.random.default_rng(2)
+    slim = ad.AnnData(obs=full.obs.copy(), obsm={"X_pca": rng.normal(size=(full.n_obs, 4)).astype(np.float32)})
+    return write_adata(slim, tmp_path / f"slim{int(reverse_obs)}{n_obs}.embeddings.h5ad")
+
+
+def test_slim_sources_need_only_the_same_cells(base, tmp_path):
+    slim = slim_object(tmp_path)
+    reader = scio.Reader(base, [slim])
+    assert reader.where("obsm/X_pca") == slim and reader.read("obsm/X_pca").shape == (N_OBS, 4)
+    assert reader.where("layers/counts") == base
+    with pytest.raises(scio.AlignmentError, match="cell names differ"):
+        scio.Reader(base, [slim_object(tmp_path, reverse_obs=True)])
+    with pytest.raises(scio.AlignmentError, match="holds 30 cells"):
+        scio.Reader(base, [slim_object(tmp_path, n_obs=30)])
+
+
+def test_a_slim_object_can_be_the_base(tmp_path):
+    reader = scio.Reader(slim_object(tmp_path))
+    assert (reader.n_obs, reader.n_vars) == (N_OBS, 0)
+    assert reader.read("obsm/X_pca").shape == (N_OBS, 4)
+    assert list(reader.read("obs/celltype").index[:2]) == ["c0", "c1"]
 
 
 def test_sources_win_over_the_base(base, out_dir):
     reader = scio.Reader(base)
-    raw = scio.Writer(reader, "redo", "S1.rna").add("obsm/X_old", np.zeros((N_OBS, 2))).write()
+    redo = scio.Writer(reader, "redo", "S1.rna", adata_format=base.suffix[1:]).add(
+        "obsm/X_old", np.zeros((N_OBS, 2))).write()
     assert reader.read("obsm/X_old").any()
-    assert not scio.Reader(base, [raw]).read("obsm/X_old").any()
-    assert scio.Reader(base, [raw]).where("layers/counts") == base
+    assert not scio.Reader(base, [redo]).read("obsm/X_old").any()
 
 
 def test_missing_sources_are_skipped(base):
     assert scio.Reader(base, [None, ""]).sources == []
 
 
-@pytest.mark.parametrize("mode", ["raw", "slim"])
-def test_misaligned_sources_are_rejected(base, out_dir, tmp_path, mode):
-    out = write_step(base, mode=mode)
+def test_misaligned_sources_are_rejected(base, out_dir, tmp_path):
+    out = write_step(base)
     reversed_base = write_adata(make_adata(reverse_obs=True), tmp_path / "reversed.h5ad")
     with pytest.raises(scio.AlignmentError, match="cell names differ"):
         scio.Reader(reversed_base, [out])
@@ -226,7 +221,7 @@ def test_raw_counts_must_match_var(tmp_path):
 def test_store_keys(base, out_dir):
     store = scio.open_store(base)
     assert {"X", "layers/counts", "obsm/X_old", "obs/celltype", "var/gene_ids", "uns/note"} <= set(store.keys())
-    assert set(scio.open_store(write_step(base)).keys()) == set(new_elements())
+    assert set(new_elements()) <= set(scio.open_store(write_step(base)).keys())
 
 
 def test_missing_key_lists_where_it_looked(base):
@@ -256,10 +251,8 @@ def test_writer_checks_what_it_is_given(base, out_dir):
     with pytest.raises(ValueError, match="step name"):
         scio.Writer(scio.Reader(base), "Bad-Step", "S1")
     with pytest.raises(ValueError, match="not one of"):
-        scio.Writer(scio.Reader(base), "check", "S1", mode="copy")
-    with pytest.raises(ValueError, match="nothing to write"):
-        scio.Writer(scio.Reader(base), "empty", "S1").write()
-    copy = scio.Writer(scio.Reader(base), "copy", "S1", mode="attach", adata_format=base.suffix[1:]).write()
+        scio.Writer(scio.Reader(base), "check", "S1", adata_format="loom")
+    copy = scio.Writer(scio.Reader(base), "copy", "S1", adata_format=base.suffix[1:]).write()
     assert set(manifest_of(copy)) == {"copy"}
 
 
@@ -272,15 +265,10 @@ def test_columns_are_positional(base, out_dir):
 
 def test_open_store_errors(tmp_path):
     (tmp_path / "S1.pca.raw").mkdir()
-    with pytest.raises(ValueError, match="without manifest.json"):
-        scio.open_store(tmp_path / "S1.pca.raw")
     (tmp_path / "table.csv").write_text("a\n")
-    with pytest.raises(ValueError, match="expected a raw step directory"):
-        scio.open_store(tmp_path / "table.csv")
-    (tmp_path / "other.raw").mkdir()
-    (tmp_path / "other.raw" / "manifest.json").write_text('{"schema": "something else"}')
-    with pytest.raises(ValueError, match="not an nf-metacells step manifest"):
-        scio.open_store(tmp_path / "other.raw")
+    for path in ("S1.pca.raw", "table.csv"):
+        with pytest.raises(ValueError, match="expected an .h5ad file or a .zarr store"):
+            scio.open_store(tmp_path / path)
 
 
 def test_check_nnz():
@@ -294,18 +282,13 @@ def test_names_digest_is_sha256_of_newline_joined_names():
     assert scio.names_digest(["a", "b"]) == hashlib.sha256(b"a\nb").hexdigest()
 
 
-def test_io_arguments():
-    parser = scio.add_io_arguments(argparse.ArgumentParser())
-    args = parser.parse_args(["--adata", "x.h5ad", "--prefix", "S1.rna"])
-    assert (args.output_mode, args.adata_format, args.sparse_format, args.gpu) == ("raw", "h5ad", "npz", False)
-
-
 def test_command_line(base, out_dir, capsys):
     out = write_step(base)
     assert scio._main(["version", "anndata"]) == 0
     assert capsys.readouterr().out.strip() == importlib.metadata.version("anndata")
     assert scio._main(["describe", str(out)]) == 0
     text = capsys.readouterr().out
-    assert "step test (raw), 40 cells x 30 features" in text and "obsm/X_pca  dense float32 40 x 5" in text
+    assert "h5ad, 40 cells x 30 features" in text or "zarr, 40 cells x 30 features" in text
+    assert "  obsm/X_pca" in text
     assert scio._main(["describe", str(base)]) == 0
     assert "layers/counts" in capsys.readouterr().out

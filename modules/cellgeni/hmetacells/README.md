@@ -7,8 +7,8 @@ is cut by a scikit-network hierarchy into balanced clusters of at most `--n-max`
 nextflow.enable.types = true
 include { HMETACELLS } from 'cellgeni/hmetacells'
 
-HMETACELLS(channel.of(record(id: 'S1.rna', adata: file('S1_rna.h5ad'), embedding: file('S1.pca.raw'),
-                             embedding_key: 'obsm/X_pca', output_prefix: null)))
+HMETACELLS(channel.of(record(id: 'S1.gex.pca', adata: file('S1.gex.embeddings.h5ad'), embedding: null,
+                             embedding_key: 'obsm/X_pca', output_prefix: null, meta: null)))
 ```
 
 ## Input record
@@ -17,13 +17,14 @@ HMETACELLS(channel.of(record(id: 'S1.rna', adata: file('S1_rna.h5ad'), embedding
 |---|---|---|
 | `id` | String | Item id; default output prefix |
 | `adata` | Path | Base AnnData object (`.h5ad` or `.zarr`), staged under `input/`; supplies the barcodes and the grouping column |
-| `embedding` | Path? | Step output holding the embedding (default: the base object) |
+| `embedding` | Path? | Object holding the embedding, of the same cells (default: `adata`) |
 | `embedding_key` | String? | Element key of the embedding (default `obsm/X_pca`) |
 | `output_prefix` | String? | Output prefix (default `id`) |
+| `meta` | Record? | Passed through unchanged; not read by the script, but a pipeline config can route on it (nf-metacells sets `meta.engine`) |
 
 ## Output record
 
-`record(id, membership, summary)`:
+`record(id, meta, membership, summary)`:
 
 - `<prefix>.membership.csv` — `barcode,metacell`, one row per cell. Metacells are named `<group>_<n>`; a cell
   whose group is missing gets an empty `metacell`, which means unassigned.
