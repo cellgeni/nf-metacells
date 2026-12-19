@@ -150,9 +150,9 @@
         },
         "plot_placement": {
           "type": "string",
-          "default": "mean",
+          "default": "knn",
           "enum": ["mean", "knn", "transform"],
-          "description": "Where the figures put each metacell on the UMAP: the mean position of its cells, the median position of the 10 cells nearest its centroid in the embedding (`knn`), or its centroid placed by UMAP's transform.",
+          "description": "Where the figures put each metacell on the UMAP: the median position of the 10 cells nearest its centroid in the embedding (`knn`), the mean position of its cells (`mean`), or its centroid placed by UMAP's transform.",
           "help_text": "A metacell's centroid is the mean of its cells in the embedding the methods ran on. `mean` (as SEACells' plot_2D) can put a metacell whose cells lie in separate parts of the UMAP between them, away from every cell; `knn` (Kobak and Berens, 2019) and `transform` (umap-learn) put it among the cells nearest its centroid. `transform` adds a minute or two to each figure task."
         },
         "aggregate_modalities": {

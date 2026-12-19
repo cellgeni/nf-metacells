@@ -50,10 +50,10 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
 - `cellgeni/metacells/plot` 1.0.0 draws metacells on a UMAP of the cells: one figure per method, and one with the
   methods side by side, each metacell sized by its cell count and coloured by its cells' majority label. The pipeline
   runs it per embedding the methods ran on, on nf-sc-embedding's UMAP of it, into `<dir>/plots/`; `--plot false`
-  skips it. `--plot_placement` sets where a metacell goes: the mean position of its cells (`mean`, the default, as
-  SEACells draws them), the median position of the 10 cells nearest its centroid in the embedding (`knn`, as Kobak
-  and Berens 2019 place new cells on a t-SNE), or its centroid embedded by UMAP's `transform`. Under `mean`, a
-  metacell whose cells lie in separate parts of the UMAP lands between them.
+  skips it. `--plot_placement` sets where a metacell goes: the median position of the 10 cells nearest its centroid
+  in the embedding (`knn`, the default, as Kobak and Berens 2019 place new cells on a t-SNE), the mean position of
+  its cells (`mean`, as SEACells draws them), or its centroid embedded by UMAP's `transform`. Under `mean`, a
+  metacell whose cells lie in separate parts of the UMAP lands between them, away from every cell.
 - `--seacells_fw exact|incremental` picks the SEACells Frank-Wolfe updates (below). Default `exact`.
 - SEACells logs one line per iteration (RSS and seconds) as it goes, so a killed task shows how far it got, and
   `<prefix>.seacells.json` gains `n_iterations`, `fw`, `refresh` and `timings` (kernel, archetypes, fit and each

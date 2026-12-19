@@ -40,9 +40,9 @@ METACELLS_PLOT(channel.of(record(id: 'S1.gex.pca', adata: file('S1.gex.embedding
   are drawn too.
 - **Metacells:** a larger point, sized by its cell count and coloured by its cells' majority label (ties go to the
   first label in sort order, as `metacells/evaluate` reports them). `--placement` puts it on the layout:
-  - `mean` (default): the mean UMAP position of its cells, as SEACells' `plot_2D` draws them. A metacell whose
+  - `mean`: the mean UMAP position of its cells, as SEACells' `plot_2D` draws them. A metacell whose
     cells lie in separate parts of the UMAP lands between them, away from every cell.
-  - `knn`: the median UMAP position of the `--knn-k` (10) cells nearest its centroid in the embedding, as Kobak and
+  - `knn` (default): the median UMAP position of the `--knn-k` (10) cells nearest its centroid in the embedding, as Kobak and
     Berens ([2019](https://doi.org/10.1038/s41467-019-13056-x)) position new cells on a t-SNE atlas.
   - `transform`: its centroid embedded by umap-learn's `transform`, started from the weighted mean position of its
     `--n-neighbors` nearest cells and optimised with the cells held in place. The UMAPs of nf-sc-embedding (scanpy's
@@ -59,7 +59,7 @@ METACELLS_PLOT(channel.of(record(id: 'S1.gex.pca', adata: file('S1.gex.embedding
 ## Options
 
 `ext.args`: `--labels <obs column>` (a column the object lacks is skipped with a warning), `--placement
-mean|knn|transform` (default `mean`), `--knn-k` (default 10), `--n-neighbors` (default 15) and `--min-dist` (default
+mean|knn|transform` (default `knn`), `--knn-k` (default 10), `--n-neighbors` (default 15) and `--min-dist` (default
 0.5) of the UMAP computed or transformed onto, `--seed` (default 0), `--dpi` (default 150).
 
 Container: the scanpy Wave image (CPU). Versions are emitted on the `versions` topic.

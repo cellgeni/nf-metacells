@@ -4,10 +4,10 @@
 
 The cells are small points, coloured by --labels when given. Each metacell is a larger point, sized by its cell count
 and coloured by its cells' majority label. --placement puts it on the UMAP:
-  mean       the mean UMAP position of its cells, as SEACells' plot_2D draws them (the default). A metacell whose
-             cells lie in separate parts of the UMAP lands between them, away from every cell.
+  mean       the mean UMAP position of its cells, as SEACells' plot_2D draws them. A metacell whose cells lie in
+             separate parts of the UMAP lands between them, away from every cell.
   knn        the median UMAP position of the --knn-k (10) cells nearest its centroid in the embedding, as Kobak and
-             Berens (2019) position new cells on a t-SNE atlas.
+             Berens (2019) position new cells on a t-SNE atlas (the default).
   transform  its centroid in the embedding embedded by UMAP's transform: started from its neighbours' positions,
              then optimised against the cells, which stay fixed (umap-learn; --n-neighbors, --min-dist and --seed
              should be those of the UMAP).
@@ -190,8 +190,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--umap", help="object or step output with a 2-D UMAP of the cells (default: compute one)")
     parser.add_argument("--umap-key", default="obsm/X_umap")
     parser.add_argument("--labels", help="obs column to colour cells and metacells by")
-    parser.add_argument("--placement", choices=PLACEMENTS, default="mean",
-                        help="where a metacell goes on the UMAP (default mean)")
+    parser.add_argument("--placement", choices=PLACEMENTS, default="knn",
+                        help="where a metacell goes on the UMAP (default knn)")
     parser.add_argument("--knn-k", type=int, default=10, help="cells whose median position --placement knn takes")
     parser.add_argument("--n-neighbors", type=int, default=15,
                         help="the UMAP's kNN size: to compute one, and for --placement transform")
