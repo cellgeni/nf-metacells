@@ -13,11 +13,11 @@ include { Space; Membership; Metrics; Metacells; Assembled; MethodFiles; Plots }
  * Metacells from nf-sc-embedding's embeddings. Every run of a dataset is a space the methods can run on; they run on
  * the spaces of each dataset name's --membership_modality (every space with `all`, and a name's other modality when
  * it has none of that one). Each method writes a `barcode,metacell` table and a JSON summary, which
- * METACELLS_EVALUATE measures in the same space and METACELLS_PLOT draws on the space's UMAP.
+ * METACELLS_EVALUATE measures in the same space and METACELLS_PLOT draws on the space's UMAP and t-SNE.
  *
- *   STEP 1   spaces               one per run of a dataset, with the object that holds its embedding and UMAP
+ *   STEP 1   spaces               one per run of a dataset, with the object that holds its embedding and layouts
  *   STEP 2   SEACELLS, HMETACELLS  one membership per basis space and method
- *   STEP 3   METACELLS_EVALUATE   per membership; METACELLS_PLOT per space, every method on one figure
+ *   STEP 3   METACELLS_EVALUATE   per membership; METACELLS_PLOT per space and layout, every method on one figure
  *   STEP 4   SCANPY_AGGREGATE     each membership summed over the counts of every dataset of its folder (a shared
  *                                 folder holds both modalities of the same cells), as --aggregate_modalities says
  *   STEP 5   METACELLS_ASSEMBLE   per dataset, with --assemble: its counts, its embeddings and one column per
@@ -39,19 +39,22 @@ workflow METACELLS {
     counts_keys: Map<String, String>       // the counts element per modality
     aggregate_modalities: String           // all, membership or none
     assemble: Boolean
-    plot: Boolean
+    layouts: List<String>                  // the layouts the figures draw on: umap, tsne; none without figures
 
     main:
     // STEP 1: the spaces. Each run is joined to its dataset (by dataset id) and to its folder (by dir): the folder's
     // slim object holds the embedding, or in a shared folder, which has none, the dataset's own object does.
+    // nf-sc-embedding 0.1.1 draws no t-SNE, so METACELLS_PLOT computes one.
     spaces = embeddings
         .map { e -> record(id: e.id, dataset: e.dataset, modality: e.modality, dir: e.dir, run: e.run,
-                           key: "obsm/${e.key}", umap_key: e.umap_key ? "obsm/${e.umap_key}" : null) }
+                           key: "obsm/${e.key}", umap_key: e.umap_key ? "obsm/${e.umap_key}" : null,
+                           tsne_key: null) }
         .join(datasets.map { d -> record(dataset: d.id, name: d.name, adata: d.adata, n_obs: d.n_obs) },
               by: 'dataset')
         .join(masters.map { m -> record(dir: m.dir, slim: m.embeddings) }, by: 'dir')
         .map { s -> record(id: s.id, dataset: s.dataset, name: s.name, modality: s.modality, dir: s.dir, run: s.run,
-                           key: s.key, umap_key: s.umap_key, object: s.slim ?: s.adata, n_obs: s.n_obs) }
+                           key: s.key, umap_key: s.umap_key, tsne_key: s.tsne_key, object: s.slim ?: s.adata,
+                           n_obs: s.n_obs) }
 
     // The spaces the methods run on: those of the membership modality at once; another modality's once every dataset
     // is known, and only for a name with no dataset of the membership modality. Every dataset maps to a value, so the
@@ -85,10 +88,12 @@ workflow METACELLS {
         .mix(hmetacells.map { o -> record(space: o.id, method: 'hmetacells', membership: o.membership,
                                           summary: o.summary) })
         .join(basis.map { s -> record(space: s.id, dataset: s.dataset, modality: s.modality, dir: s.dir, run: s.run,
-                                      object: s.object, key: s.key, umap_key: s.umap_key) }, by: 'space')
+                                      object: s.object, key: s.key, umap_key: s.umap_key, tsne_key: s.tsne_key) },
+              by: 'space')
         .map { r -> record(id: "${r.space}.${r.method}", space: r.space, dataset: r.dataset, modality: r.modality,
                            dir: r.dir, run: r.run, method: r.method, object: r.object, key: r.key,
-                           umap_key: r.umap_key, membership: r.membership, summary: r.summary) }
+                           umap_key: r.umap_key, tsne_key: r.tsne_key, membership: r.membership,
+                           summary: r.summary) }
     memberships = runs.map { r -> record(id: r.id, dataset: r.dataset, modality: r.modality, dir: r.dir, run: r.run,
                                          method: r.method, membership: r.membership) }
 
@@ -107,26 +112,32 @@ workflow METACELLS {
     extras = evaluations.map { r -> record(id: r.id, dir: r.dir, run: r.run, method: r.method,
                                            files: [r.summary, r.metrics_summary]) }
 
-    // One figure set per space: every method's metacells on the space's UMAP (nf-sc-embedding's; one is computed from
-    // the embedding when it has none). A space has one run per method, so it is drawn as soon as they are in.
-    plot_in = runs.filter { _r -> plot }
+    // One figure set per space and layout: every method's metacells on the space's UMAP or t-SNE (nf-sc-embedding's;
+    // one is computed from the embedding when it has none). A space has one run per method, so it is drawn as soon as
+    // they are in.
+    plot_in = runs.filter { _r -> !layouts.isEmpty() }
         .map { r -> tuple(r.space, methods.size(), r) }
         .groupBy()
-        .map { group ->
+        .flatMap { group ->
             def mine = group[1].toSorted { r -> r.method }
             def first = mine[0]
-            record(id: "${group[0]}", dataset: first.dataset, dir: first.dir, run: first.run, object: first.object,
-                   key: first.key, umap_key: first.umap_key, memberships: mine.collect { r -> r.membership }.toList(),
-                   names: mine.collect { r -> r.method }.toList())
+            layouts.collect { layout ->
+                record(id: "${group[0]}.${layout}", dataset: first.dataset, dir: first.dir, run: first.run,
+                       layout: layout, object: first.object, key: first.key,
+                       coords_key: layout == 'tsne' ? first.tsne_key : first.umap_key,
+                       memberships: mine.collect { r -> r.membership }.toList(),
+                       names: mine.collect { r -> r.method }.toList())
+            }
         }
     plots = plot_in.join(
         METACELLS_PLOT(
             plot_in.map { p -> record(id: p.id, adata: p.object, embedding: null, embedding_key: p.key,
-                                      umap: p.umap_key ? p.object : null, umap_key: p.umap_key,
-                                      memberships: p.memberships, names: p.names, output_prefix: p.run) }
+                                      layout: p.layout, coords: p.coords_key ? p.object : null,
+                                      coords_key: p.coords_key, memberships: p.memberships, names: p.names,
+                                      output_prefix: p.run) }
         ),
         by: 'id'
-    ).map { p -> record(id: p.id, dataset: p.dataset, dir: p.dir, run: p.run, plots: p.plots) }
+    ).map { p -> record(id: p.id, dataset: p.dataset, dir: p.dir, run: p.run, layout: p.layout, plots: p.plots) }
 
     // STEP 4: each membership summed over every dataset of its folder (with --aggregate_modalities membership, over
     // its own dataset only). `combine` has no record-keyed form, so the product is filtered on the folder.
