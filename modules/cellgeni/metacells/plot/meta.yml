@@ -1,17 +1,20 @@
 $schema: https://raw.githubusercontent.com/nextflow-io/schemas/refs/heads/main/module/v1/schema.json
 name: cellgeni/metacells/plot
-version: 0.1.0
+version: 0.2.0
 kind: Process
 description: >
-  Metacells drawn on a UMAP of the cells, one PNG per membership and a side-by-side comparison when there are
-  several. Cells are small points coloured by an obs column; each metacell is a larger point, sized by its cell
-  count and coloured by its majority label, at the mean UMAP position of its cells, at the median position of the
-  cells nearest its centroid in the embedding, or where UMAP's transform puts its centroid. The UMAP is given or
-  computed once from the embedding the methods ran on, so every membership is drawn on the same layout.
+  Metacells drawn on a 2-D layout of the cells, a UMAP or a t-SNE, one PNG per membership and a side-by-side
+  comparison when there are several. Cells are small points coloured by an obs column; each metacell is a larger
+  point, sized by its cell count and coloured by its majority label, at the mean position of its cells, at the
+  median position of the cells nearest its centroid in the embedding, or, on a UMAP, where UMAP's transform puts
+  its centroid. The layout is given or computed once from the embedding the methods ran on, so every membership is
+  drawn on the same layout.
 keywords:
   - metacells
   - single-cell
   - visualisation
+  - umap
+  - tsne
 license: MIT
 authors:
   - "@claptar"
@@ -31,7 +34,7 @@ tools:
       license:
         - BSD-3-Clause
   - scikit-learn:
-      description: Nearest cells of the metacells' centroids (--placement knn).
+      description: Nearest cells of the metacells' centroids (--placement knn), and the t-SNE computed without one.
       homepage: https://scikit-learn.org
       license:
         - BSD-3-Clause
@@ -55,15 +58,18 @@ input:
     - name: embedding_key
       type: string
       description: "Optional element key of the embedding (default obsm/X_pca)."
-    - name: umap
+    - name: layout
+      type: string
+      description: "Optional layout drawn on: umap (default) or tsne."
+    - name: coords
       type: file
       description: >
-        Optional object with a 2-D UMAP of the same cells; without it the UMAP is computed from the
+        Optional object with that layout of the same cells; without it the layout is computed from the
         embedding.
       pattern: "*.{raw,h5ad,zarr}"
-    - name: umap_key
+    - name: coords_key
       type: string
-      description: "Optional element key of the UMAP (default obsm/X_umap)."
+      description: "Optional element key of the layout (default obsm/X_umap or obsm/X_tsne)."
     - name: memberships
       type: file
       description: "The methods' membership tables: barcode,metacell (an empty metacell means unassigned)."
