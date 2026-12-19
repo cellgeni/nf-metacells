@@ -50,6 +50,17 @@ jobs:
       - name: Test the shared I/O helper and the step scripts
         run: python -m pytest shared/python tests/python -q
 
+  python-igraph:
+    name: python tests (igraph)
+    runs-on: ubuntu-latest
+    container: community.wave.seqera.io/library/python_python-igraph_scanpy_anndata_pruned:f3ed81f62305813f
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install pytest in the igraph image
+        run: pip install --no-cache-dir pytest==9.2.0
+      - name: Test the walktrap methods (SuperCell against R SuperCell, EpiCarousel against its own code)
+        run: python -m pytest tests/python/test_supercell.py tests/python/test_epicarousel.py -q
+
   python-seacells:
     name: python tests (SEACells)
     runs-on: ubuntu-latest

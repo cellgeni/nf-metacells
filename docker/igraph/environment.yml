@@ -1,0 +1,18 @@
+# CPU walktrap methods (supercell, epicarousel), built by Seqera Containers (Wave): see docker/README.md.
+# conda-forge only: Wave builds pip packages only for authenticated users. Versions match docker/scanpy's image, but
+# for scanpy, which conda-forge has up to 1.12.5 for Python 3.12 (1.12.6 only fixes highly variable gene selection).
+channels:
+  - conda-forge
+dependencies:
+  - conda-forge::python=3.12
+  - conda-forge::python-igraph=1.0.0
+  # epicarousel: arpack PCA and UMAP connectivities, as EpiCarousel takes them from scanpy
+  - conda-forge::scanpy=1.12.5
+  - conda-forge::anndata=0.13.4
+  # anndata >= 0.12 with pandas 3 writes string indices other readers cannot open (CLAUDE.md)
+  - conda-forge::pandas=2.3.3
+  - conda-forge::numpy=2.5.5
+  - conda-forge::scipy=1.18.1
+  - conda-forge::scikit-learn=1.9.1
+  - conda-forge::h5py=3.16.0
+  - conda-forge::zarr=3.4.2
