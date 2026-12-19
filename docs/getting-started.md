@@ -77,16 +77,16 @@ a change reuses every finished task. `-r <release>` pins a release; without it, 
 ```
 results/
   <dataset folder>/
-    <dataset>.metacells.h5ad        counts, embeddings, UMAPs, and a column per membership (pca_seacells, …)
-    metacells/pca.seacells/         the membership, its scores, and its summed counts per modality
-    plots/umap/pca.compare.metacells.png  every method on the UMAP (and plots/tsne/ on the t-SNE)
-  index/                            every dataset, membership, score file, aggregate and figure
+    <dataset>.metacells.h5ad   counts, embeddings, UMAPs, and a column per membership (pca_seacells, …)
+    metacells/pca.seacells/    the membership, its scores, and its summed counts per modality
+    plots/umap/, plots/tsne/   every method on the UMAP and on the t-SNE (pca.compare.metacells.png)
+  index/                       every dataset, membership, score file, aggregate and figure
 ```
 
 Look at, in order:
 
-1. **The figures,** `plots/umap/<run>.compare.metacells.png` and `plots/tsne/…`: metacells should cover every group of cells, coloured like
-   the cells around them.
+1. **The figures,** `plots/umap/<run>.compare.metacells.png` and the same in `plots/tsne/`: metacells should cover
+   every group of cells, coloured like the cells around them.
 2. **The scores,** `metacells/<run>.<method>/*.evaluate.json`: purity close to 1, sizes near the target
    ([Evaluation](methods/evaluation/index.md)).
 3. **The summaries,** `*.seacells.json`: `converged`; `*.hmetacells.json`: `below_n_min`.
