@@ -7,6 +7,14 @@ process SCANPY_IMAGE {
     'true'
 }
 
+process METACELLS_IMAGE {
+    conda "${projectDir}/../metacells/environment.yml"
+
+    script:
+    'true'
+}
+
 workflow {
     SCANPY_IMAGE()
+    METACELLS_IMAGE()
 }

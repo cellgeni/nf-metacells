@@ -9,6 +9,7 @@ images are our own builds on quay.io/cellgeni.
 | `community.wave.seqera.io/library/python_pip_scanpy_anndata_pruned:a5329e1ed934ad90` ([scanpy](scanpy/environment.yml)) | Python 3.12, scanpy 1.12.6, anndata 0.13.4, pandas 2.3.3, scikit-misc, scikit-network | CPU path of hmetacells and scanpy/aggregate; metacells/evaluate, plot and assemble |
 | `quay.io/cellgeni/rapids-singlecell:0.18.1` | the scanpy stack plus rapids-singlecell 0.18.1, RAPIDS 26.6 (cuDF, cuML, cuGraph, cuVS) and CuPy 14.2, CUDA 12 | GPU path of hmetacells and scanpy/aggregate |
 | `quay.io/cellgeni/seacells:a1173c8-cpu`, `a1173c8-gpu` | SEACells at commit a1173c8, palantir 1.4.6, scanpy 1.12.6; `-gpu` adds cuML 26.6 and CuPy 14.2 | seacells |
+| `community.wave.seqera.io/library/METACELLS_IMAGE` ([metacells](metacells/environment.yml)) | Python 3.12, metacells 0.9.5, scanpy 1.12.6, anndata 0.13.4, pandas 2.3.3 | mc2 |
 
 ## Rules
 
@@ -22,6 +23,10 @@ images are our own builds on quay.io/cellgeni.
 - On the farm, Nextflow pulls images into `/nfs/cellgeni/singularity/images`. To pull one by hand, keep
   `SINGULARITY_TMPDIR` on local disk: a temporary directory on lustre gave an unpadded squashfs that the kernel
   refused to mount ("bad superblock").
+- metacells (MC2) installs pre-built wheels compiled for AVX2 and FMA; on a CPU without them its import stops with
+  an error of its own. The farm's `normal` queue has both on every host: its 115 hosts (`standard_hosts`) are 73
+  of LSF model `Intel_Platinum` (Xeon Gold 6226R and 6242, Cascade Lake) and 42 AMD EPYC 7713, and
+  `grep -w avx2 /proc/cpuinfo` found AVX2 and FMA on one node of each (2026-12-19).
 
 ## Wave images (CPU)
 
