@@ -64,3 +64,17 @@ jobs:
           NUMBA_CACHE_DIR: /tmp/numba
           MPLCONFIGDIR: /tmp/matplotlib
         run: python -m pytest tests/python/test_seacells_fit.py -q
+
+  python-mc2:
+    name: python tests (MC2)
+    runs-on: ubuntu-latest
+    container: community.wave.seqera.io/library/METACELLS_IMAGE
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install pytest in the metacells image
+        run: pip install --no-cache-dir pytest==9.2.0
+      - name: Test the MC2 membership script
+        env:
+          NUMBA_CACHE_DIR: /tmp/numba
+          MPLCONFIGDIR: /tmp/matplotlib
+        run: python -m pytest tests/python/test_mc2.py -q
