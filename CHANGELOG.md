@@ -3,7 +3,12 @@
 All notable changes to nf-metacells. Pipeline releases use calendar versions (`YY-DDD`) from the redesign
 onwards; modules under `modules/cellgeni/` use semver and have their own versions in `meta.yml`.
 
-## [Unreleased]
+## [26-353] - 2026-12-19
+
+The first release built on [nf-sc-embedding](https://github.com/cellgeni/nf-sc-embedding): metacells on its
+embeddings, scored, drawn on its UMAPs and summed over every modality of their cells, with a documentation site at
+<https://cellgeni.github.io/nf-metacells/>. [Migrating](docs/reference/migrating.md) maps the parameters of 0.1.0 and
+26-336 to the new ones.
 
 ### Breaking
 
