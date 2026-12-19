@@ -1,0 +1,92 @@
+$schema: https://raw.githubusercontent.com/nextflow-io/schemas/refs/heads/main/module/v1/schema.json
+name: cellgeni/epicarousel
+version: 0.1.0
+kind: Process
+description: >
+  EpiCarousel metacells of scATAC-seq counts: a membership table (barcode,metacell) and a JSON summary. A port of
+  EpiCarousel's metacell step: the cells split into chunks, each chunk binarised, its rare peaks dropped, TF-IDF, PCA
+  and UMAP connectivities (scanpy), then igraph's walktrap cut into int(cells / gamma) metacells, giving the
+  package's partition of each chunk. Chunks run in parallel; metacells never cross chunks.
+keywords:
+  - metacells
+  - single-cell
+  - scatac-seq
+  - walktrap
+  - epicarousel
+license: MIT
+authors:
+  - "@claptar"
+maintainers:
+  - "@claptar"
+requires:
+  nextflow: ">=26.10.6"
+tools:
+  - scanpy:
+      description: Single-cell analysis in Python; filters the peaks and computes the PCA and the UMAP connectivities.
+      homepage: https://scanpy.readthedocs.io
+      license:
+        - BSD-3-Clause
+  - igraph:
+      description: Network analysis; its walktrap community detection builds the dendrogram cut into metacells.
+      homepage: https://python.igraph.org
+      license:
+        - GPL-2.0-or-later
+  - scikit-learn:
+      description: Machine learning in Python; its TfidfTransformer computes EpiCarousel's TF-IDF.
+      homepage: https://scikit-learn.org
+      license:
+        - BSD-3-Clause
+input:
+  - - name: id
+      type: string
+      description: Item id; default output prefix.
+    - name: adata
+      type: file
+      description: AnnData object with the cell-by-peak counts, staged under input/; supplies the barcodes.
+      pattern: "*.{h5ad,zarr}"
+    - name: counts_key
+      type: string
+      description: "Optional element key of the counts: X, layers/<name> or raw/X (default X)."
+    - name: output_prefix
+      type: string
+      description: Optional output prefix (default id).
+    - name: meta
+      type: record
+      description: Optional metadata, passed through unchanged. The script does not read it; a pipeline config can.
+output:
+  - - name: id
+      type: string
+      description: Item id.
+    - name: meta
+      type: record
+      description: Metadata passed through from the input.
+    - name: membership
+      type: file
+      description: "`<prefix>.membership.csv`: barcode,metacell; an empty metacell is a cell with no --constrain-by group."
+      pattern: "*.membership.csv"
+    - name: summary
+      type: file
+      description: >
+        `<prefix>.epicarousel.json`: n_cells, n_metacells, requested_metacells, unassigned, metacell_size, gamma,
+        counts_key, constrain_by, chunk_size, chunks (n, cells, peaks, components), steps, min_cells_fraction,
+        n_comps, n_neighbors, shuffle, seed, runtime_s, peak_rss_mb and tool versions.
+      pattern: "*.epicarousel.json"
+topics:
+  - - name: process
+      type: string
+      description: versions topic, the process name.
+    - name: tool
+      type: string
+      description: versions topic, `scanpy`.
+    - name: version
+      type: string
+      description: versions topic, scanpy's version.
+  - - name: process
+      type: string
+      description: versions topic, the process name.
+    - name: tool
+      type: string
+      description: versions topic, `igraph`.
+    - name: version
+      type: string
+      description: versions topic, igraph's version.

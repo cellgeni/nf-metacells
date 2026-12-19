@@ -7,7 +7,7 @@ images are our own builds on quay.io/cellgeni.
 | Image | Contents | Used by |
 |---|---|---|
 | `community.wave.seqera.io/library/python_pip_scanpy_anndata_pruned:a5329e1ed934ad90` ([scanpy](scanpy/environment.yml)) | Python 3.12, scanpy 1.12.6, anndata 0.13.4, pandas 2.3.3, scikit-misc, scikit-network | CPU path of hmetacells and scanpy/aggregate; metacells/evaluate, plot and assemble |
-| `community.wave.seqera.io/library/python_python-igraph_anndata_pandas_pruned:a71d574c6420826e` ([igraph](igraph/environment.yml)) | Python 3.12, python-igraph 1.0.0, anndata 0.13.4, pandas 2.3.3, scikit-learn 1.9.1, all from conda-forge at the scanpy image's versions | supercell |
+| `community.wave.seqera.io/library/python_python-igraph_scanpy_anndata_pruned:f3ed81f62305813f` ([igraph](igraph/environment.yml)) | Python 3.12, python-igraph 1.0.0, scanpy 1.12.5, anndata 0.13.4, pandas 2.3.3, scikit-learn 1.9.1, all from conda-forge at the scanpy image's versions (scanpy one patch behind) | supercell, epicarousel |
 | `quay.io/cellgeni/rapids-singlecell:0.18.1` | the scanpy stack plus rapids-singlecell 0.18.1, RAPIDS 26.6 (cuDF, cuML, cuGraph, cuVS) and CuPy 14.2, CUDA 12 | GPU path of hmetacells and scanpy/aggregate |
 | `quay.io/cellgeni/seacells:a1173c8-cpu`, `a1173c8-gpu` | SEACells at commit a1173c8, palantir 1.4.6, scanpy 1.12.6; `-gpu` adds cuML 26.6 and CuPy 14.2 | seacells |
 
