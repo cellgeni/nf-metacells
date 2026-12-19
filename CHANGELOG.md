@@ -42,6 +42,12 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
   module of that name); `cellgeni/hmetacells` 2.1.0 and `cellgeni/scanpy/aggregate` 1.2.0 take an optional `meta`,
   which the configuration reads the engine from. The shared I/O helper `scio.py` 2.0.0 drops raw step folders and
   reads a slim object (cells, no features) beside a full one.
+- **Hierarchical metacells default to the Paris hierarchy** (`--hmetacells_method paris`; `cellgeni/hmetacells`
+  2.1.0 `--method paris`). scikit-network's `LouvainHierarchy`, the old default, returns each Louvain community as a
+  chain that joins one cell at a time in no particular order, so the balanced cut kept one run of up to
+  `--hmetacells_n_max` cells of each large community and broke the rest into fragments: on PBMC10K with
+  `--hmetacells_n_max 100`, a median of 4 cells per metacell. Paris merges by similarity and gives about 60.
+  `louvain` stays available, to reproduce earlier results.
 - **CI** lints the pipeline and runs the Python tests; module nf-tests and the test profiles (`test`, `test_atac`,
   `test_multiome`, `test_10x`, `test_embeddings`) run on the farm by hand until a farm test setup.
 

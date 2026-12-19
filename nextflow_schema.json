@@ -272,12 +272,13 @@
         },
         "hmetacells_method": {
           "type": "string",
-          "default": "louvain",
+          "default": "paris",
           "enum": [
-            "louvain",
-            "paris"
+            "paris",
+            "louvain"
           ],
-          "description": "Hierarchical clustering method."
+          "description": "Hierarchy the balanced cut makes metacells from.",
+          "help_text": "paris merges cells two at a time by similarity, so the cut follows the kNN graph. louvain returns each Louvain community as a chain of cells in no particular order, which the cut breaks into fragments: keep it only to reproduce earlier results."
         },
         "hmetacells_n_neighbors": {
           "type": "integer",

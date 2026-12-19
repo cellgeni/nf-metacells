@@ -79,7 +79,7 @@ params {
     // Hierarchical metacells
     hmetacells_n_min: Integer?
     hmetacells_n_max: Integer?
-    hmetacells_method: String = 'louvain'
+    hmetacells_method: String = 'paris'
     hmetacells_n_neighbors: Integer = 15
 
     // --help, --help <param>, --helpFull

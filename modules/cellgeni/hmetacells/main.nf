@@ -5,7 +5,7 @@ nextflow.enable.types = true
  * and `<prefix>.hmetacells.json` (metacell sizes, groups, unassigned cells, versions). Each group's kNN graph of
  * the embedding is cut by a scikit-network hierarchy into balanced clusters of at most `--n-max` cells; the graph
  * is built with scanpy on CPU and with rapids-singlecell when the task has an accelerator. ext.args: `--constrain-by
- * <obs column>`, `--n-min <int>` and `--n-max <int>` are required; also --method louvain|paris, --n-neighbors
+ * <obs column>`, `--n-min <int>` and `--n-max <int>` are required; also --method paris|louvain, --n-neighbors
  * (default 15), --n-dims and --seed (default 0). The obsm key comes from the record.
  */
 process HMETACELLS {

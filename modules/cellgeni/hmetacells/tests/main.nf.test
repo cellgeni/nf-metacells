@@ -36,7 +36,9 @@ nextflow_process {
                 // the balanced cut bounds metacells above, never beyond n_max
                 { assert summary.metacell_size.max <= 30 },
                 { assert summary.n_metacells > 5 },
-                { assert summary.hierarchy == 'louvain' && !summary.gpu },
+                { assert summary.hierarchy == 'paris' && !summary.gpu },
+                // paris splits by the graph: no fragments below n_min
+                { assert summary.below_n_min == 0 },
                 { assert summary.versions['scikit-network'] }
             )
         }

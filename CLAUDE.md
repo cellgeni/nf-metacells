@@ -122,6 +122,9 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
   rows in the property order of the schema, with empty cells as `[]`; `help` is a `String?` param so that
   `--help <param>` works.
 - `nextflow module spec` regenerates glob output names that `nextflow module validate` then rejects.
+- scikit-network's `LouvainHierarchy` joins each Louvain community's cells in a chain, which `cut_balanced` breaks
+  into fragments (a median of 4 cells under a bound of 100 on PBMC10K): hmetacells defaults to Paris, and `louvain`
+  stays only to reproduce the legacy pipeline.
 - SEACells: pin commit a1173c8 (unified GPU model, `use_unified=True`); `use_sparse` is CPU-only; its `gpu` extra
   pins CUDA 13 packages, so images install the cu12 RAPIDS stack instead. It imports IPython without declaring it.
   Non-convergence raises `RuntimeWarning` after the labels are set; randomness comes from the global `np.random`.

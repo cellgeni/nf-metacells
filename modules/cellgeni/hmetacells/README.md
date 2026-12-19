@@ -35,7 +35,7 @@ HMETACELLS(channel.of(record(id: 'S1.gex.pca', adata: file('S1.gex.embeddings.h5
 ## Options
 
 - `ext.args`: `--constrain-by <obs column>`, `--n-min <int>` and `--n-max <int>` are **required**. Also
-  `--method louvain|paris` (default `louvain`), `--n-neighbors` (default 15), `--n-dims` (use the first n columns
+  `--method paris|louvain` (default `paris`), `--n-neighbors` (default 15), `--n-dims` (use the first n columns
   of the embedding) and `--seed` (default 0).
 - GPU: give the task an accelerator (`accelerator = 1`; on LSF also request the GPU, e.g. with clusterOptions).
   Only the kNN graphs move to the device; the hierarchy and the cut stay on the CPU. The GPU path needs an A100
@@ -43,6 +43,11 @@ HMETACELLS(channel.of(record(id: 'S1.gex.pca', adata: file('S1.gex.embeddings.h5
 
 ## Behaviour worth knowing
 
+- **Use `paris`, the default.** Paris merges cells two at a time by similarity, so the cut follows the graph.
+  scikit-network's `LouvainHierarchy` returns each Louvain community as a chain that joins one cell at a time, in
+  no particular order: the cut keeps one run of up to `--n-max` cells of a large community and breaks the rest into
+  fragments. On a 10,849-cell PBMC dataset with `--n-max 100`, `louvain` gave a median of 4 cells per metacell and
+  `paris` about 60. (2.0.0 and the legacy pipeline defaulted to `louvain`.)
 - **`--n-max` is a bound, `--n-min` is a report.** `cut_balanced` bounds metacells from above only, so a cluster
   below `--n-min` says that part of the group's graph is sparse. Those are counted in `below_n_min` and left
   alone rather than merged, which would undo the balance the cut just achieved.
