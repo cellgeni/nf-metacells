@@ -54,8 +54,10 @@ A gene file holds one gene name or regular expression per line (`#` starts a com
 brackets, braces, `|`, `^`, `$` or `\` is a regular expression, matched against whole names; any other is a name.
 Both ignore case. The files are read where they are, not staged: give paths every task can see.
 
-The defaults for cells and excluded genes are the vignette's. The UMI bounds suit 10x scRNA-seq: lower them for
-shallower data (the module's tests use `--min-cell-umis 50 --target-umis 4000` on 180-UMI cells).
+The defaults for cells and excluded genes are the vignette's. The 800-UMI floor is meant for whole cells: on 10x's
+PBMC multiome data (nuclei, a median of 2,500 UMIs) it left out 974 of 10,849 cells, a fifth of the naive helper T
+cells. Lower `--min-cell-umis` for shallow or already filtered data (the module's tests use `--min-cell-umis 50
+--target-umis 4000` on 180-UMI cells).
 
 ## Behaviour worth knowing
 

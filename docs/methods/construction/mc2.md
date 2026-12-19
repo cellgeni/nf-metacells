@@ -63,8 +63,9 @@ The module follows the metacells vignette, on the counts of one dataset.
    metacells are the result.
 
 - **Two size targets.** `--metacell_size` (cells) and `--mc2_target_umis` (UMIs, 160,000 by default) bound a
-  metacell together: at 10x depths of a few thousand UMIs per cell, the UMI target binds first, at about 40 to 80
-  cells.
+  metacell together: at 2,000 to 4,000 UMIs per cell the UMI target binds first, at 40 to 80 cells.
+- **The UMI floor is for whole cells.** The vignette's 800 UMIs suit cells; nuclei (multiome gex) and small cells
+  such as naive T cells often have fewer, and are then left unassigned.
 - **The graph is MC2's own.** An embedding computed by [nf-sc-embedding](https://github.com/cellgeni/nf-sc-embedding)
   would not be used, so in the pipeline MC2 runs once per dataset, on its counts.
 - **Lateral genes are dataset-specific.** MC2's authors find them by correlation with known cell-cycle, stress and
