@@ -7,8 +7,8 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
 
 ### Breaking
 
-- **The embeddings come from nf-sc-embedding**, which nf-metacells includes as a workflow from a git submodule,
-  `pipelines/nf-sc-embedding` (`nextflow run cellgeni/nf-metacells` fetches it; a clone needs
+- **The embeddings come from nf-sc-embedding** 0.1.1, which nf-metacells includes as a workflow from a git
+  submodule, `pipelines/nf-sc-embedding` (`nextflow run cellgeni/nf-metacells` fetches it; a clone needs
   `--recurse-submodules`). nf-metacells no longer ingests inputs or computes representations: its ingest and
   representation subworkflows are gone, with their modules (`adata/convert`, `adata/attachobs`,
   `scanpy/{normalizetotal,log1p,hvg,pca,neighbors}`, `atac/{tfidf,lsi}`, `snapatac2/{selectfeatures,spectral}`) and
