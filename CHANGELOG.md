@@ -76,7 +76,8 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
     route or size the task on.
 - `--engine auto` sends SEACells to a GPU only from `--seacells_gpu_cells` cells (default 100,000, counted at 75
   cells per metacell, since an iteration costs cells × metacells²). Smaller fits stay on the CPU, where they take up
-  to 2–3 h, and skip the GPU queue. The cell count comes from nf-sc-embedding's datasets.
+  to 2–3 h, and skip the GPU queue. The cell count comes from nf-sc-embedding's datasets. Fits with
+  `--seacells_use_sparse`, a CPU-only backend, always stay on the CPU under `auto`.
 - SEACells asks for memory by its cells and metacells (12 dense cells × metacells float64 matrices, at least 8 GB)
   instead of a fixed 64 GB, which a 300k-cell fit outgrows.
 - `cellgeni/scanpy/aggregate` 1.2.0 writes float32, and sparse counts give a sparse (CSR) object instead of a dense

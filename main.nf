@@ -146,10 +146,12 @@ workflow {
         assemble: false
     ))
 
-    // STEP 2: the metacells
+    // STEP 2: the metacells. SEACells' sparse backend has no GPU path, so `auto` keeps it on the CPU.
+    def seacells_engine = params.seacells_engine ?: params.engine
     run = METACELLS(
         emb.datasets, emb.embeddings, emb.master, methods, params.membership_modality,
-        [seacells: params.seacells_engine ?: params.engine, hmetacells: params.hmetacells_engine ?: params.engine,
+        [seacells: params.seacells_use_sparse && seacells_engine == 'auto' ? 'cpu' : seacells_engine,
+         hmetacells: params.hmetacells_engine ?: params.engine,
          aggregate: params.aggregate_engine ?: params.engine],
         [n_metacells: params.seacells_n_metacells ?: 0, metacell_size: params.metacell_size,
          gpu_cells: params.seacells_gpu_cells],

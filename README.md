@@ -94,7 +94,7 @@ again with other settings without computing the embeddings again.
 | `--plot` | `true` | Draw every method's metacells on the UMAP of the embedding they ran on |
 | `--plot_placement` | `knn` | Where a metacell goes on the UMAP: the median position of the 10 cells nearest its centroid in the embedding (`knn`, as Kobak and Berens 2019 place new cells), the mean position of its cells (`mean`, as SEACells draws them), or its centroid placed by UMAP's `transform` |
 | `--engine` | `auto` | Where GPU-capable steps run: `cpu`, `gpu` or `auto`; `--seacells_engine`, `--hmetacells_engine` and `--aggregate_engine` override it for the methods |
-| `--seacells_gpu_cells` | `100000` | Under `auto`, SEACells runs on a GPU from this many cells (at 75 cells per metacell), where a CPU fit would take 2–3 h or more |
+| `--seacells_gpu_cells` | `100000` | Under `auto`, SEACells runs on a GPU from this many cells (at 75 cells per metacell), where a CPU fit would take 2–3 h or more; never with `--seacells_use_sparse`, a CPU-only backend |
 | `--multiome_mode` | `shared` | Datasets with both modalities: their shared cells in one folder (`shared`), each modality on its own cells (`independent`), or `all` |
 | `--gex_counts_key`, `--atac_counts_key` | `X` | Where the counts are: `X`, `layers/<name>` or `raw/X` |
 | `--barcode_delimiter` | – | Rename barcodes to `<barcode><delimiter><id>`, so samples that share barcodes can be pooled |

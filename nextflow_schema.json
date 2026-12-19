@@ -234,7 +234,7 @@
         },
         "seacells_use_sparse": {
           "type": "boolean",
-          "description": "Use the sparse CPU implementation."
+          "description": "Use SEACells' legacy sparse CPU backend. It has no GPU path: --engine auto keeps such fits on the CPU, and --seacells_engine gpu is refused."
         },
         "seacells_fw": {
           "type": "string",
