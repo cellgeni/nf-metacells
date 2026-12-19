@@ -2,7 +2,8 @@
 
 Metacells of scRNA-seq, scATAC-seq and multiome AnnData: groups of similar cells whose summed counts are less sparse
 than the cells', for single samples or pooled datasets. Each method runs on every embedding of a modality; its
-memberships are scored, drawn on the embedding's UMAP and summed over every modality of the same cells.
+memberships are scored, drawn on the embedding's UMAP and t-SNE and summed over every modality of the same
+cells.
 
 The embeddings come from [nf-sc-embedding](https://github.com/cellgeni/nf-sc-embedding), which nf-metacells includes
 (the git submodule `pipelines/nf-sc-embedding`): it takes the same samplesheet and computes the embeddings a runs

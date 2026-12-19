@@ -79,13 +79,13 @@ results/
   <dataset folder>/
     <dataset>.metacells.h5ad        counts, embeddings, UMAPs, and a column per membership (pca_seacells, …)
     metacells/pca.seacells/         the membership, its scores, and its summed counts per modality
-    plots/pca.compare.metacells.png every method on the UMAP
+    plots/umap/pca.compare.metacells.png  every method on the UMAP (and plots/tsne/ on the t-SNE)
   index/                            every dataset, membership, score file, aggregate and figure
 ```
 
 Look at, in order:
 
-1. **The figures,** `plots/<run>.compare.metacells.png`: metacells should cover every group of cells, coloured like
+1. **The figures,** `plots/umap/<run>.compare.metacells.png` and `plots/tsne/…`: metacells should cover every group of cells, coloured like
    the cells around them.
 2. **The scores,** `metacells/<run>.<method>/*.evaluate.json`: purity close to 1, sizes near the target
    ([Evaluation](methods/evaluation/index.md)).

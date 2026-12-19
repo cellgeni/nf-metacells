@@ -26,8 +26,8 @@ results/
 │   ├── embeddings/ neighbors/ umap/    each run's embedding, kNN graph and UMAP as numpy files, with listings
 │   ├── obs_names.txt                   the cells, in the row order of every numpy file
 │   ├── metacells/<run>.<method>/       one folder per membership (below)
-│   └── plots/                          <run>.<method>.metacells.png, <run>.compare.metacells.png, and
-│                                       nf-sc-embedding's figures of the embeddings
+│   └── plots/                          umap/ and tsne/: <run>.<method>.metacells.png, <run>.compare.metacells.png;
+│                                       and nf-sc-embedding's figures of the embeddings
 ├── index/                              datasets.csv, embeddings.csv, memberships.csv, metrics.csv, metacells.csv,
 │                                       plots.csv
 ├── runs.csv                            what each run name stands for: its route, steps and parameters

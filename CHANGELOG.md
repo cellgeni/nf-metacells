@@ -6,6 +6,20 @@ for now: a breaking change bumps the minor version, anything else the patch. Mod
 
 ## Unreleased
 
+### Breaking
+
+- **The metacell figures move into a folder per layout,** `<dir>/plots/umap/` and `<dir>/plots/tsne/` (file names
+  unchanged), and `index/plots.csv` gains a `layout` column, one row per run and layout. `cellgeni/metacells/plot`
+  0.2.0 takes `layout`, `coords` and `coords_key` in place of `umap` and `umap_key`.
+
+### Added
+
+- **t-SNE beside UMAP:** `--lowdim` (default `umap,tsne`; `umap`, `tsne` or `none`) picks the 2-D layouts each
+  method's metacells are drawn on. nf-sc-embedding computes the UMAPs as before, and none without `umap`. The t-SNE is
+  computed by the figure task (scikit-learn's Barnes-Hut t-SNE of the embedding, perplexity 30, PCA initialisation,
+  seeded) until nf-sc-embedding draws one. `--plot_placement transform` stays a UMAP placement: t-SNE figures use
+  `knn` then.
+
 ### Changed
 
 - **Versions:** pipeline releases and modules use semantic versions at 0.x, as nf-sc-embedding's do. The six modules
