@@ -22,7 +22,7 @@ whichever method made it.
 | [Hierarchical metacells](hmetacells.md) | balanced cut of a graph hierarchy | any | yes, required (`--constrain_by`) | yes | kNN graphs | in the pipeline |
 | [k-means](kmeans.md) | over-clustering, a baseline | any | no | | | planned |
 | [SuperCell](supercell.md) | walktrap hierarchy of a kNN graph | any | no | | | planned |
-| [MC2](mc2.md) | divide-and-conquer graph partition | its own, from gex counts | no | | | planned |
+| [MC2](mc2.md) | divide-and-conquer graph partition | its own, from gex counts | no | yes | no | module built, planned in the pipeline |
 | [MetaQ](metaq.md) | quantised autoencoder | its own, from counts (gex, atac, protein, paired) | no | | | planned |
 | [EpiCarousel](epicarousel.md) | walktrap in chunks of cells | its own, from atac counts | no | | | planned |
 | [LSMetacell](lsmetacell.md) | metacells of equal library size, for co-expression | a similarity of the cells | yes | | | planned |
