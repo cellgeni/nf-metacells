@@ -1,6 +1,6 @@
 $schema: https://raw.githubusercontent.com/nextflow-io/schemas/refs/heads/main/module/v1/schema.json
 name: cellgeni/metacells/evaluate
-version: 1.0.0
+version: 0.1.0
 kind: Process
 description: >
   Metrics of one metacell partition: a row per metacell and a summary of the run. The membership table is the

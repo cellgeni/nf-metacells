@@ -1,6 +1,6 @@
 $schema: https://raw.githubusercontent.com/nextflow-io/schemas/refs/heads/main/module/v1/schema.json
 name: cellgeni/hmetacells
-version: 2.1.0
+version: 0.1.0
 kind: Process
 description: >
   Hierarchical metacells built within the groups of an obs column: a membership table (barcode,metacell) and a

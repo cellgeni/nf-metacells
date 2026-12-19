@@ -1,6 +1,6 @@
 $schema: https://raw.githubusercontent.com/nextflow-io/schemas/refs/heads/main/module/v1/schema.json
 name: cellgeni/metacells/plot
-version: 1.0.0
+version: 0.1.0
 kind: Process
 description: >
   Metacells drawn on a UMAP of the cells, one PNG per membership and a side-by-side comparison when there are
