@@ -60,10 +60,11 @@ params {
     assemble: Boolean = true
     adata_format: String = 'h5ad'
 
-    // Every method's metacells drawn on the UMAP of the embedding they ran on, each metacell at the median position
-    // of the cells nearest its centroid in the embedding (knn), at the mean position of its cells, or by UMAP's
-    // transform
+    // Every method's metacells drawn on the 2-D layouts (--lowdim: umap, tsne, or none) of the embedding they ran on,
+    // each metacell at the median position of the cells nearest its centroid in the embedding (knn), at the mean
+    // position of its cells, or by UMAP's transform (UMAP only)
     plot: Boolean = true
+    lowdim: String = 'umap,tsne'
     plot_placement: String = 'knn'
 
     // SEACells
@@ -126,8 +127,9 @@ workflow {
     def modalities = ['gex', 'atac'].findAll { m -> rows.any { r -> m == 'gex' ? r.gex : r.atac } }.toList()
     def runs_sheet = params.runs ?: file("${projectDir}/assets/${modalities.size() == 1 ? "runs_${modalities[0]}" : 'runs'}.yml")
 
-    // STEP 1: nf-sc-embedding, with UMAPs (the figures draw on them) and without scores or copies of the counts
-    // objects with every embedding (each dataset's metacells object holds them)
+    // STEP 1: nf-sc-embedding, with UMAPs unless --lowdim leaves them out (the figures draw on them) and without
+    // scores or copies of the counts objects with every embedding (each dataset's metacells object holds them)
+    def lowdims = lowdimList(params.lowdim)
     emb = SC_EMBEDDING(record(
         input: params.input != null ? channel.fromList(rows) : null,
         embeddings: params.embeddings != null ? channel.fromList(sheet) : null,
@@ -141,7 +143,7 @@ workflow {
         multiome_mode: params.multiome_mode,
         engine: params.engine,
         seed: params.seed,
-        umap: true,
+        umap: lowdims.contains('umap'),
         scib: false,
         assemble: false
     ))
@@ -156,7 +158,7 @@ workflow {
         [n_metacells: params.seacells_n_metacells ?: 0, metacell_size: params.metacell_size,
          gpu_cells: params.seacells_gpu_cells],
         [gex: params.gex_counts_key, atac: params.atac_counts_key],
-        params.aggregate_modalities, params.assemble, params.plot
+        params.aggregate_modalities, params.assemble, params.plot ? lowdims : []
     )
 
     // Each dataset with its metacells object, if it has one (with --assemble, when its folder has memberships)
@@ -272,10 +274,10 @@ output {
     method_files: Channel<MethodFiles> {
         path { f -> "${f.dir}/metacells/${f.run}.${f.method}/" }
     }
-    // index/plots.csv, and every method's metacells on each embedding's UMAP, <dir>/plots/pca.seacells.metacells.png
-    // and, with several methods, <dir>/plots/pca.compare.metacells.png
+    // index/plots.csv, and every method's metacells on each embedding's UMAP and t-SNE,
+    // <dir>/plots/umap/pca.seacells.metacells.png and, with several methods, <dir>/plots/umap/pca.compare.metacells.png
     plots: Channel<Plots> {
-        path { p -> "${p.dir}/plots/" }
+        path { p -> "${p.dir}/plots/${p.layout}/" }
         index {
             path 'index/plots.csv'
             header true
@@ -315,4 +317,9 @@ def helpBefore() -> String {
     assets/runs.yml: PCA of gex, LSI of ATAC) says which embeddings to compute; --embeddings starts from existing
     ones instead (dataset,modality,run,key,embeddings,adata), such as a previous run's index/embeddings.csv.
     '''.stripIndent()
+}
+
+// --lowdim as a list of layouts, in this order: umap, tsne, or none of them
+def lowdimList(value: String) -> List<String> {
+    return ['umap', 'tsne'].findAll { l -> l in value.tokenize(',') }.toList()
 }

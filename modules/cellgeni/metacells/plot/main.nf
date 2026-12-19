@@ -1,15 +1,17 @@
 nextflow.enable.types = true
 
 /*
- * Metacells drawn on a UMAP of the cells: `<prefix>.<name>.metacells.png` per membership and, with more than one,
- * `<prefix>.compare.metacells.png` with a panel each. Cells are small points, coloured by --labels when given; each
- * metacell is a larger point, sized by its cell count and coloured by its cells' majority label, placed (--placement)
- * at the mean UMAP position of its cells (as SEACells' plot_2D), at the median position of the cells nearest its
- * centroid in the embedding (knn), or by UMAP's transform of its centroid. The UMAP comes from `umap` (element
- * `umap_key`, default obsm/X_umap) when given; otherwise it is computed once from the embedding (kNN graph, then
- * UMAP, seeded), so every membership is drawn on the same layout. `memberships` and `names` are in the same order.
- * ext.args: --labels <obs column>, --placement mean|knn|transform (default knn), --knn-k (default 10),
- * --n-neighbors (default 15), --min-dist (default 0.5), --seed (default 0), --dpi (default 150).
+ * Metacells drawn on a 2-D layout of the cells, `layout` umap (the default) or tsne: `<prefix>.<name>.metacells.png`
+ * per membership and, with more than one, `<prefix>.compare.metacells.png` with a panel each. Cells are small points,
+ * coloured by --labels when given; each metacell is a larger point, sized by its cell count and coloured by its
+ * cells' majority label, placed (--placement) at the mean position of its cells (as SEACells' plot_2D), at the median
+ * position of the cells nearest its centroid in the embedding (knn), or, on a UMAP, by UMAP's transform of its
+ * centroid. The layout comes from `coords` (element `coords_key`, default obsm/X_umap or obsm/X_tsne) when given;
+ * otherwise it is computed once from the embedding (a kNN graph and UMAP, or scikit-learn's t-SNE; seeded), so every
+ * membership is drawn on the same layout. `memberships` and `names` are in the same order.
+ * ext.args: --labels <obs column>, --placement mean|knn|transform (default knn; transform falls back to knn on a
+ * t-SNE), --knn-k (default 10), --n-neighbors (default 15), --min-dist (default 0.5), --perplexity (default 30),
+ * --seed (default 0), --dpi (default 150).
  */
 process METACELLS_PLOT {
     tag id
@@ -17,8 +19,8 @@ process METACELLS_PLOT {
     container 'community.wave.seqera.io/library/python_pip_scanpy_anndata_pruned:a5329e1ed934ad90'
 
     input:
-    record(id: String, adata: Path, embedding: Path?, embedding_key: String?, umap: Path?, umap_key: String?,
-           memberships: List<Path>, names: List<String>, output_prefix: String?)
+    record(id: String, adata: Path, embedding: Path?, embedding_key: String?, layout: String?, coords: Path?,
+           coords_key: String?, memberships: List<Path>, names: List<String>, output_prefix: String?)
 
     stage:
     stageAs adata, 'input/*'
@@ -42,8 +44,9 @@ process METACELLS_PLOT {
         --names ${names.join(' ')} \\
         ${embedding ? "--embedding ${embedding}" : ''} \\
         ${embedding_key ? "--embedding-key ${embedding_key}" : ''} \\
-        ${umap ? "--umap ${umap}" : ''} \\
-        ${umap_key ? "--umap-key ${umap_key}" : ''} \\
+        ${layout ? "--layout ${layout}" : ''} \\
+        ${coords ? "--coords ${coords}" : ''} \\
+        ${coords_key ? "--coords-key ${coords_key}" : ''} \\
         ${task.ext.args ?: ''}
     """
 

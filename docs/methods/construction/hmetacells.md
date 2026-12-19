@@ -49,8 +49,8 @@ For each value of `--constrain_by`, take its cells:
 - **`--hmetacells_n_max` is a bound, `--hmetacells_n_min` a report.** The cut bounds sizes from above only. A branch
   that splits into 110 and 20 cells under a bound of 100 leaves a small metacell: that part of the graph is set
   apart from the rest, and merging it into a neighbour would undo what the cut found.
-- **Sizes follow the tree.** A bound of 100 gave half of PBMC10K's metacells 46 to 79 cells, around a median of
-  60, and smaller ones at the tree's uneven branches.
+- **Sizes follow the tree.** A bound of 100 gave half of PBMC10K's metacells about 45 to 80 cells, around a median
+  of about 60, and smaller ones at the tree's uneven branches.
 - **Cells without a group** (a missing `--constrain_by` value) are left unassigned.
 - **Labels are inputs, not checks.** Metacells cannot mix the groups they were built within, so their purity
   against `--constrain_by` is 1 by construction: measure it against another column
@@ -91,12 +91,12 @@ the atac LSI.
 
 {% include pbmc10k.md run="lsi" methods="hmetacells" %}
 
-Each run took about 25 seconds on the CPU. Half the metacells hold 46 to 79 cells around a median of 60, and none
-more than the bound of 100. Labels with at most 100 cells (HSC/MPP, plasma cells, pDCs, naive B cells) make one
-metacell each, whatever their spread. The 6 (gex PCA) and 8 (atac LSI) metacells below 25 cells are what the cut
-leaves of larger labels, such as classical monocytes and naive helper T cells, not rare types. Purity is 1 by
-construction ([Labels are inputs, not checks](#how-it-works)). Compactness is close to SEACells' on the gex PCA
-(0.33 against 0.32) and lower, so tighter, on the atac LSI (0.17 against 0.26).
+Each run took about 25 seconds on the CPU. Half the metacells hold 45 to 76 cells (gex PCA) and 46 to 79 (atac LSI),
+around medians of 62 and 60, and none more than the bound of 100. Labels with at most 100 cells (HSC/MPP, plasma cells,
+pDCs, naive B cells) make one metacell each, whatever their spread. The 6 (gex PCA) and 8 (atac LSI) metacells below 25
+cells are what the cut leaves of larger labels, such as classical monocytes and naive helper T cells, not rare types.
+Purity is 1 by construction ([Labels are inputs, not checks](#how-it-works)). Compactness is close to SEACells' on the
+gex PCA (0.33 against 0.31) and lower, so tighter, on the atac LSI (0.17 against 0.26).
 
 ## References
 

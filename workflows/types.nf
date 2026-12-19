@@ -9,7 +9,8 @@ nextflow.enable.types = true
  */
 
 // One embedding the methods can run on: a run of nf-sc-embedding on one dataset; id = <dataset>.<run>. `object` holds
-// the embedding (key, an element key such as obsm/X_pca) and its UMAP (umap_key, obsm/X_umap_pca): the folder's slim
+// the embedding (key, an element key such as obsm/X_pca) and its 2-D layouts, the UMAP (umap_key, obsm/X_umap_pca)
+// and the t-SNE (tsne_key; null where nf-sc-embedding drew none, and the figures compute one): the folder's slim
 // object of embeddings, or in a shared folder the dataset's own object, which holds its counts too.
 record Space {
     id: String
@@ -20,6 +21,7 @@ record Space {
     run: String
     key: String
     umap_key: String?
+    tsne_key: String?
     object: Path
     n_obs: Integer
 }
@@ -35,12 +37,13 @@ record Membership {
     membership: Path
 }
 
-// The figures of one space: every method's metacells on its UMAP; id = <dataset>.<run>
+// The figures of one space on one layout (umap or tsne): every method's metacells on it; id = <dataset>.<run>.<layout>
 record Plots {
     id: String
     dataset: String
     dir: String
     run: String
+    layout: String
     plots: Set<Path>
 }
 

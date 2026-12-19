@@ -33,7 +33,7 @@ results/
     all.gex.metacells.h5ad   counts, embeddings and UMAPs, and a column per membership
     metacells/pca.seacells/  the membership, its scores and its summed counts
     metacells/pca.hmetacells/
-    plots/pca.compare.metacells.png
+    plots/umap/pca.compare.metacells.png, plots/tsne/pca.compare.metacells.png
   samples/S1/, samples/S2/   each sample on its own, the same files
   index/                     every dataset, embedding, membership, score file, aggregate and figure
 ```
@@ -83,7 +83,7 @@ results/
       pbmc10k.shared.gex.pca.seacells.gex.aggregate.h5ad   metacells × genes, summed RNA counts
       pbmc10k.shared.gex.pca.seacells.atac.aggregate.h5ad  metacells × peaks, summed ATAC counts
     metacells/lsi.seacells/              the same, from the LSI
-    plots/pca.seacells.metacells.png, lsi.seacells.metacells.png
+    plots/umap/pca.seacells.metacells.png, lsi.seacells.metacells.png, and the same in plots/tsne/
   index/
 ```
 

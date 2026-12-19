@@ -145,15 +145,22 @@
         "plot": {
           "type": "boolean",
           "default": true,
-          "description": "Draw every method's metacells on the UMAP of the embedding they ran on, coloured by --label_key.",
-          "help_text": "One figure per method, plus a side-by-side comparison when several methods ran, in `<dir>/plots/`, named after the run."
+          "description": "Draw every method's metacells on the 2-D layouts of the embedding they ran on (--lowdim), coloured by --label_key.",
+          "help_text": "One figure per method, plus a side-by-side comparison when several methods ran, in `<dir>/plots/umap/` and `<dir>/plots/tsne/`, named after the run."
+        },
+        "lowdim": {
+          "type": "string",
+          "default": "umap,tsne",
+          "pattern": "^(none|(umap|tsne)(,(umap|tsne))*)$",
+          "description": "The 2-D layouts of each embedding: `umap`, `tsne`, both (the default, comma-separated) or `none`. The figures draw on them.",
+          "help_text": "nf-sc-embedding computes the UMAPs, and leaves them out without `umap`. The t-SNE is computed by the figure task from the embedding (scikit-learn's Barnes-Hut t-SNE, perplexity 30, PCA initialisation), until nf-sc-embedding draws one; it takes about a minute at 10,000 cells and grows faster than the cells."
         },
         "plot_placement": {
           "type": "string",
           "default": "knn",
           "enum": ["mean", "knn", "transform"],
-          "description": "Where the figures put each metacell on the UMAP: the median position of the 10 cells nearest its centroid in the embedding (`knn`), the mean position of its cells (`mean`), or its centroid placed by UMAP's transform.",
-          "help_text": "A metacell's centroid is the mean of its cells in the embedding the methods ran on. `mean` (as SEACells' plot_2D) can put a metacell whose cells lie in separate parts of the UMAP between them, away from every cell; `knn` (Kobak and Berens, 2019) and `transform` (umap-learn) put it among the cells nearest its centroid. `transform` adds a minute or two to each figure task."
+          "description": "Where the figures put each metacell: the median position of the 10 cells nearest its centroid in the embedding (`knn`), the mean position of its cells (`mean`), or, on a UMAP, its centroid placed by UMAP's transform (a t-SNE uses `knn` instead).",
+          "help_text": "A metacell's centroid is the mean of its cells in the embedding the methods ran on. `mean` (as SEACells' plot_2D) can put a metacell whose cells lie in separate parts of the layout between them, away from every cell; `knn` (Kobak and Berens, 2019) and `transform` (umap-learn) put it among the cells nearest its centroid. `transform` adds a minute or two to each figure task."
         },
         "aggregate_modalities": {
           "type": "string",

@@ -10,14 +10,14 @@ A metacell is a group of cells similar enough to be treated as one: their summed
 far better than any one cell's sparse counts do, and a few hundred metacells stand in for tens of thousands of cells
 in analyses that would drown in noise or memory otherwise (gene-gene or peak-gene correlations, regulatory networks,
 trajectories). nf-metacells builds metacells on an embedding of the cells, checks how good they are, sums the counts
-of every modality over them and draws them on the embedding's UMAP, in four steps:
+of every modality over them and draws them on the embedding's UMAP and t-SNE, in four steps:
 
 | Step | What it does | In the pipeline | Planned |
 |---|---|---|---|
 | [Metacell construction](construction/index.md) | groups the cells into metacells, from an embedding | SEACells, hierarchical metacells within groups | k-means, SuperCell, MC2, MetaQ, EpiCarousel, LSMetacell |
 | [Evaluation](evaluation/index.md) | scores each metacell in the embedding it was built on | size, coverage, compactness, separation, purity | mcRigor |
 | [Aggregation](aggregation/index.md) | sums the counts of each metacell's cells into a metacell × feature object | sum, mean, detected count, variance, over every modality of the cells | |
-| [Visualisation](visualisation/index.md) | draws the metacells on the UMAP of the cells | at the median of the nearest cells (default), at the mean of the metacell's cells, by UMAP transform | |
+| [Visualisation](visualisation/index.md) | draws the metacells on a UMAP and a t-SNE of the cells | UMAP, t-SNE; at the median of the nearest cells (default), at the mean of the metacell's cells, by UMAP transform | |
 
 The embeddings come from [nf-sc-embedding](https://github.com/cellgeni/nf-sc-embedding), which the pipeline includes:
 its [Methods](https://cellgeni.github.io/nf-sc-embedding/methods/) pages cover the feature selection, normalisation

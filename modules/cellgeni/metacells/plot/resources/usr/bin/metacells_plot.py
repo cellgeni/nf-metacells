@@ -1,24 +1,26 @@
 #!/usr/bin/env python3
-"""Metacells drawn on a UMAP of the cells: `<prefix>.<name>.metacells.png` per membership and, with more than one,
-`<prefix>.compare.metacells.png` with a panel each.
+"""Metacells drawn on a 2-D layout of the cells, a UMAP or a t-SNE (--layout): `<prefix>.<name>.metacells.png` per
+membership and, with more than one, `<prefix>.compare.metacells.png` with a panel each.
 
 The cells are small points, coloured by --labels when given. Each metacell is a larger point, sized by its cell count
-and coloured by its cells' majority label. --placement puts it on the UMAP:
-  mean       the mean UMAP position of its cells, as SEACells' plot_2D draws them. A metacell whose cells lie in
-             separate parts of the UMAP lands between them, away from every cell.
-  knn        the median UMAP position of the --knn-k (10) cells nearest its centroid in the embedding, as Kobak and
+and coloured by its cells' majority label. --placement puts it on the layout:
+  mean       the mean position of its cells, as SEACells' plot_2D draws them. A metacell whose cells lie in separate
+             parts of the layout lands between them, away from every cell.
+  knn        the median position of the --knn-k (10) cells nearest its centroid in the embedding, as Kobak and
              Berens (2019) position new cells on a t-SNE atlas (the default).
-  transform  its centroid in the embedding embedded by UMAP's transform: started from its neighbours' positions,
-             then optimised against the cells, which stay fixed (umap-learn; --n-neighbors, --min-dist and --seed
-             should be those of the UMAP).
+  transform  UMAP only: its centroid in the embedding embedded by UMAP's transform, started from its neighbours'
+             positions, then optimised against the cells, which stay fixed (umap-learn; --n-neighbors, --min-dist and
+             --seed should be those of the UMAP). A t-SNE has no transform here, and uses knn instead.
 A metacell's centroid is the mean of its cells' rows of the embedding; in a PCA, that is the projection of their mean
-profile. The UMAP is read from --umap (element --umap-key) when given; otherwise it is computed once from the
-embedding the methods ran on (a kNN graph, then UMAP, seeded), so every membership is drawn on the same layout. The
-membership tables are the methods' `barcode,metacell` contract; cells they leave unassigned are drawn but belong to
-no metacell.
+profile. The layout is read from --coords (element --coords-key, default obsm/X_umap or obsm/X_tsne) when given;
+otherwise it is computed once from the embedding the methods ran on, seeded: a kNN graph and UMAP (scanpy), or
+scikit-learn's Barnes-Hut t-SNE (perplexity --perplexity, PCA initialisation). Every membership is drawn on the same
+layout. The membership tables are the methods' `barcode,metacell` contract; cells they leave unassigned are drawn but
+belong to no metacell.
 """
 
 import argparse
+import os
 import re
 import sys
 import warnings
@@ -31,6 +33,7 @@ import scio
 STEP = "plot"
 GREY = "#c8c8c8"
 PLACEMENTS = ("mean", "knn", "transform")
+LAYOUTS = {"umap": "UMAP", "tsne": "t-SNE"}
 
 
 def safe(name: str) -> str:
@@ -58,8 +61,8 @@ def centroids(values: np.ndarray, membership: np.ndarray, names) -> np.ndarray:
 
 def metacell_points(coords: np.ndarray, membership: np.ndarray, labels: np.ndarray | None,
                     place=None) -> pd.DataFrame:
-    """One row per metacell: its position (the mean UMAP position of its cells, or place(membership, names)), its
-    cell count and its majority label."""
+    """One row per metacell: its position (the mean position of its cells on the layout, or place(membership,
+    names)), its cell count and its majority label."""
     assigned = membership != ""
     frame = pd.DataFrame({"metacell": membership[assigned], "x": coords[assigned, 0], "y": coords[assigned, 1]})
     points = frame.groupby("metacell", sort=True).agg(x=("x", "mean"), y=("y", "mean"), n_cells=("x", "size"))
@@ -76,7 +79,7 @@ def metacell_points(coords: np.ndarray, membership: np.ndarray, labels: np.ndarr
 
 
 def knn_placer(embedding: np.ndarray, coords: np.ndarray, k: int):
-    """Kobak and Berens' positioning: a metacell goes to the median UMAP position of the k cells nearest its centroid
+    """Kobak and Berens' positioning: a metacell goes to the median layout position of the k cells nearest its centroid
     in the embedding (Euclidean)."""
     from sklearn.neighbors import NearestNeighbors
 
@@ -133,6 +136,19 @@ def umap_of(embedding: np.ndarray, n_neighbors: int, min_dist: float, seed: int)
     return np.asarray(adata.obsm["X_umap"], dtype=np.float64)
 
 
+def tsne_of(embedding: np.ndarray, perplexity: float, seed: int) -> np.ndarray:
+    """scikit-learn's Barnes-Hut t-SNE of the embedding: PCA initialisation, learning rate n / 48 (its 'auto'), and a
+    perplexity below a third of the cells, which the method needs."""
+    from sklearn.manifold import TSNE
+
+    n = embedding.shape[0]
+    perplexity = min(perplexity, max((n - 1) / 3, 1.0))
+    threads = int(os.environ.get("OMP_NUM_THREADS", "1"))
+    model = TSNE(n_components=2, perplexity=perplexity, init="pca", learning_rate="auto", random_state=seed,
+                 n_jobs=threads)
+    return np.asarray(model.fit_transform(embedding.astype(np.float32)), dtype=np.float64)
+
+
 def palette(categories: list[str]) -> dict[str, str]:
     from scanpy.plotting import palettes
 
@@ -149,7 +165,7 @@ def caption(placement: str, k: int) -> str:
     }[placement]
 
 
-def draw(ax, coords, points, labels, colours, title, subtitle):
+def draw(ax, coords, points, labels, colours, title, subtitle, axis):
     """Cells, then metacells on top of them."""
     n = coords.shape[0]
     cell_size = float(np.clip(120000 / n, 0.3, 10))
@@ -163,8 +179,8 @@ def draw(ax, coords, points, labels, colours, title, subtitle):
     ax.set_title(f"{title}: {len(points)} metacells, {int(sizes.sum())} of {n} cells\n{subtitle}", fontsize=10)
     ax.set_xticks([])
     ax.set_yticks([])
-    ax.set_xlabel("UMAP 1")
-    ax.set_ylabel("UMAP 2")
+    ax.set_xlabel(f"{axis} 1")
+    ax.set_ylabel(f"{axis} 2")
 
 
 def legend(ax, colours):
@@ -187,16 +203,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--names", nargs="+", required=True, help="a name per membership (the method)")
     parser.add_argument("--embedding", help="step output with the embedding (default: the base object)")
     parser.add_argument("--embedding-key", default="obsm/X_pca")
-    parser.add_argument("--umap", help="object or step output with a 2-D UMAP of the cells (default: compute one)")
-    parser.add_argument("--umap-key", default="obsm/X_umap")
+    parser.add_argument("--layout", choices=sorted(LAYOUTS), default="umap", help="the layout drawn on (default umap)")
+    parser.add_argument("--coords", help="object or step output with the layout of the cells (default: compute one)")
+    parser.add_argument("--coords-key", help="element of the layout (default obsm/X_umap or obsm/X_tsne)")
     parser.add_argument("--labels", help="obs column to colour cells and metacells by")
     parser.add_argument("--placement", choices=PLACEMENTS, default="knn",
-                        help="where a metacell goes on the UMAP (default knn)")
+                        help="where a metacell goes on the layout (default knn)")
     parser.add_argument("--knn-k", type=int, default=10, help="cells whose median position --placement knn takes")
     parser.add_argument("--n-neighbors", type=int, default=15,
                         help="the UMAP's kNN size: to compute one, and for --placement transform")
     parser.add_argument("--min-dist", type=float, default=0.5,
                         help="the UMAP's min_dist: to compute one, and for --placement transform")
+    parser.add_argument("--perplexity", type=float, default=30.0, help="the t-SNE's perplexity, to compute one")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--dpi", type=int, default=150)
     args = parser.parse_args(argv)
@@ -207,32 +225,40 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"names must be unique: {args.names}")
     if args.knn_k < 1:
         raise SystemExit(f"--knn-k must be at least 1, not {args.knn_k}")
+    axis = LAYOUTS[args.layout]
+    coords_key = args.coords_key or f"obsm/X_{args.layout}"
+    if args.placement == "transform" and args.layout != "umap":
+        scio.log.warning("--placement transform is for a UMAP: the %s uses knn", axis)
+        args.placement = "knn"
 
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    reader = scio.Reader(args.adata, [args.embedding, args.umap])
+    reader = scio.Reader(args.adata, [args.embedding, args.coords])
     embedding = None
-    if not args.umap or args.placement != "mean":
+    if not args.coords or args.placement != "mean":
         embedding = np.asarray(reader.read(args.embedding_key), dtype=np.float64)
         if embedding.ndim != 2 or embedding.shape[0] != reader.n_obs:
             raise SystemExit(f"the embedding has shape {embedding.shape} for {reader.n_obs} cells")
-    if args.umap:
-        coords = np.asarray(reader.read(args.umap_key), dtype=np.float64)
+    if args.coords:
+        coords = np.asarray(reader.read(coords_key), dtype=np.float64)
+    elif args.layout == "tsne":
+        scio.log.info("t-SNE of %s (%s x %s), perplexity %s", args.embedding_key, *embedding.shape, args.perplexity)
+        coords = tsne_of(embedding, args.perplexity, args.seed)
     else:
         scio.log.info("UMAP of %s (%s x %s)", args.embedding_key, *embedding.shape)
         coords = umap_of(embedding, args.n_neighbors, args.min_dist, args.seed)
     if coords.ndim != 2 or coords.shape[1] < 2 or coords.shape[0] != reader.n_obs:
-        raise SystemExit(f"the UMAP has shape {coords.shape} for {reader.n_obs} cells: expected ({reader.n_obs}, 2)")
+        raise SystemExit(f"the {axis} has shape {coords.shape} for {reader.n_obs} cells: expected ({reader.n_obs}, 2)")
     coords = coords[:, :2]
 
     place = None
     if args.placement == "knn":
         place = knn_placer(embedding, coords, args.knn_k)
     elif args.placement == "transform":
-        scio.log.info("UMAP transform onto %s (n_neighbors %s, min_dist %s)", args.umap_key if args.umap else
+        scio.log.info("UMAP transform onto %s (n_neighbors %s, min_dist %s)", coords_key if args.coords else
                       "the computed UMAP", args.n_neighbors, args.min_dist)
         place = transform_placer(embedding, coords, args.n_neighbors, args.min_dist, args.seed)
 
@@ -251,16 +277,16 @@ def main(argv: list[str] | None = None) -> int:
     for name, path in zip(args.names, args.membership):
         points[name] = metacell_points(coords, read_membership(path, reader.obs_names), labels, place)
         fig, ax = plt.subplots(figsize=(6.5, 6))
-        draw(ax, coords, points[name], labels, colours, name, subtitle)
+        draw(ax, coords, points[name], labels, colours, name, subtitle, axis)
         legend(ax, colours)
         fig.savefig(f"{args.prefix}.{safe(name)}.metacells.png", dpi=args.dpi, bbox_inches="tight")
         plt.close(fig)
-        scio.log.info("%s: %s metacells drawn, %s", name, len(points[name]), subtitle)
+        scio.log.info("%s: %s metacells drawn on the %s, %s", name, len(points[name]), axis, subtitle)
 
     if len(points) > 1:
         fig, axes = plt.subplots(1, len(points), figsize=(6 * len(points), 5.5), sharex=True, sharey=True)
         for ax, (name, mine) in zip(np.atleast_1d(axes), points.items()):
-            draw(ax, coords, mine, labels, colours, name, subtitle)
+            draw(ax, coords, mine, labels, colours, name, subtitle, axis)
         legend(np.atleast_1d(axes)[-1], colours)
         fig.savefig(f"{args.prefix}.compare.metacells.png", dpi=args.dpi, bbox_inches="tight")
         plt.close(fig)

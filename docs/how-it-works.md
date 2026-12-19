@@ -90,7 +90,7 @@ Every file and every row of `index/*.csv` is named by an id built from the datas
 | membership | `<space>.<method>` | `pbmc10k.shared.gex.pca.seacells` |
 | aggregate | `<membership>.<modality>` | `pbmc10k.shared.gex.pca.seacells.atac` |
 
-A membership's files are in `<dir>/metacells/<run>.<method>/`, its figure in `<dir>/plots/<run>.<method>.metacells.png`.
+A membership's files are in `<dir>/metacells/<run>.<method>/`, its figures in `<dir>/plots/umap/<run>.<method>.metacells.png` and `<dir>/plots/tsne/`.
 [Outputs](reference/outputs.md) lists every file.
 
 ## Engines

@@ -179,7 +179,7 @@ The layout follows nf-sc-embedding's `dir`, so a result is also a valid nf-sc-em
         <dataset>.h5ad                 the counts copy, only without a metacells object
         metacells/<run>.<method>/      membership.csv, the method's and the evaluation's JSON, metrics,
                                        <id>.<modality>.aggregate.h5ad
-        plots/                         <run>.<method>.metacells.png, <run>.compare.metacells.png
+        plots/umap/, plots/tsne/       <run>.<method>.metacells.png, <run>.compare.metacells.png
 index/  datasets.csv embeddings.csv memberships.csv metrics.csv metacells.csv plots.csv
 runs.csv   pipeline_info/software_versions.yml
 ```

@@ -19,7 +19,7 @@ Which method to run, how large to make the metacells, and how to tell from the o
 | Needs | an embedding | an embedding and a label column (`--constrain_by`) |
 | Size set by | a number of metacells (`--metacell_size` cells each, or `--seacells_n_metacells`) | a largest size (`--hmetacells_n_max`) |
 | Crosses labels | yes, if the cells are alike | never |
-| Sizes | uneven: on PBMC10K, 20 to 154 cells for 80% of them at 75 per metacell | even: on PBMC10K, 46 to 79 cells for half of them under a bound of 100 |
+| Sizes | uneven: on PBMC10K, 20 to 154 cells for 80% of them at 75 per metacell | even: on PBMC10K, 45 to 76 cells for half of them under a bound of 100 |
 | Cost | grows as cells³ at a fixed size: minutes at 10,000 cells, hours from 100,000 | seconds to minutes, per label |
 | GPU | the fit, from 100,000 cells under `auto` | the kNN graphs |
 

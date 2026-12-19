@@ -10,12 +10,12 @@ nf-metacells groups the cells of scRNA-seq (`gex`), scATAC-seq (`atac`) and mult
 groups of very similar cells whose summed counts are far less sparse than any one cell's. It builds them with
 [SEACells](methods/construction/seacells.md) or [hierarchical metacells](methods/construction/hmetacells.md) on the
 embeddings [nf-sc-embedding](https://github.com/cellgeni/nf-sc-embedding) computes, scores each partition, draws it on
-the embedding's UMAP and sums every modality's counts over it. Steps that can use a GPU run on CPU or GPU.
+the embedding's UMAP and t-SNE and sums every modality's counts over it. Steps that can use a GPU run on CPU or GPU.
 
 ```
 samplesheet ──► nf-sc-embedding ──► embeddings ──► metacells ──► scores ──► figures
 (samples,       (ingest, datasets,  (PCA, LSI, …,  (SEACells,    (size,     (metacells on
- datasets)       runs, UMAPs)        and UMAPs)     hierarchical) purity, …) the UMAP)
+ datasets)       runs, UMAPs)        and UMAPs)     hierarchical) purity, …) UMAP, t-SNE)
 runs sheet ─────►                                       │
                                                         └──► summed counts of every modality ──► one AnnData
                                                              (metacells × features)               per dataset

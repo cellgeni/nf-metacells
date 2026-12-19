@@ -1,5 +1,5 @@
-"""metacells/plot: memberships of one embedding -> a figure each on one UMAP, and a comparison; three ways to
-place a metacell on the UMAP."""
+"""metacells/plot: memberships of one embedding -> a figure each on one layout (a UMAP or a t-SNE), and a
+comparison; three ways to place a metacell on the layout."""
 
 import importlib.util
 import sys
@@ -57,7 +57,7 @@ def blobs(tmp_path, monkeypatch):
     ad.AnnData(
         X=np.zeros((100, 2), dtype=np.float32),
         obs=pd.DataFrame({"celltype": TYPES}, index=names),
-        obsm={"X_pca": embedding, "X_umap": umap},
+        obsm={"X_pca": embedding, "X_umap": umap, "X_tsne": umap[:, ::-1].copy()},
     ).write_h5ad("base.h5ad")
     # ten metacells of ten cells; the last ten cells are unassigned in the second table
     write_membership("a.csv", names, [f"m{i // 10}" for i in range(100)])
@@ -118,7 +118,7 @@ def test_knn_takes_the_median_of_the_nearest_cells():
 def test_every_placement_draws(blobs, placement):
     write_membership("s.csv", blobs, straddling_membership())
     plot("--adata", "base.h5ad", "--prefix", "S1.rna", "--membership", "a.csv", "s.csv", "--names", "seacells",
-         "hmetacells", "--umap", "base.h5ad", "--umap-key", "obsm/X_umap", "--embedding-key", "obsm/X_pca",
+         "hmetacells", "--coords", "base.h5ad", "--coords-key", "obsm/X_umap", "--embedding-key", "obsm/X_pca",
          "--placement", placement, "--labels", "celltype", "--dpi", "40")
     for name in ("seacells", "hmetacells", "compare"):
         assert is_png(f"S1.rna.{name}.metacells.png")
@@ -126,14 +126,14 @@ def test_every_placement_draws(blobs, placement):
 
 def test_figures_per_membership_and_a_comparison(blobs):
     plot("--adata", "base.h5ad", "--prefix", "S1.rna", "--membership", "a.csv", "b.csv",
-         "--names", "seacells", "hmetacells", "--umap", "base.h5ad", "--labels", "celltype", "--dpi", "40")
+         "--names", "seacells", "hmetacells", "--coords", "base.h5ad", "--labels", "celltype", "--dpi", "40")
     for name in ("seacells", "hmetacells", "compare"):
         assert is_png(f"S1.rna.{name}.metacells.png")
 
 
 def test_one_membership_has_no_comparison(blobs):
     plot("--adata", "base.h5ad", "--prefix", "S1.rna", "--membership", "a.csv", "--names", "seacells",
-         "--umap", "base.h5ad", "--dpi", "40")
+         "--coords", "base.h5ad", "--dpi", "40")
     assert is_png("S1.rna.seacells.metacells.png")
     assert not Path("S1.rna.compare.metacells.png").exists()
 
@@ -142,6 +142,37 @@ def test_umap_computed_from_the_embedding(blobs):
     plot("--adata", "base.h5ad", "--prefix", "S1.rna", "--membership", "a.csv", "--names", "seacells",
          "--embedding-key", "obsm/X_pca", "--n-neighbors", "10", "--labels", "absent", "--dpi", "40")
     assert is_png("S1.rna.seacells.metacells.png")
+
+
+def test_tsne_computed_from_the_embedding(blobs):
+    plot("--adata", "base.h5ad", "--prefix", "S1.rna", "--membership", "a.csv", "b.csv", "--names", "seacells",
+         "hmetacells", "--layout", "tsne", "--embedding-key", "obsm/X_pca", "--labels", "celltype", "--dpi", "40")
+    for name in ("seacells", "hmetacells", "compare"):
+        assert is_png(f"S1.rna.{name}.metacells.png")
+
+
+def test_tsne_keeps_the_blobs_apart():
+    """Each blob's cells end up together, far from the others; the perplexity is capped below a third of the cells."""
+    embedding, _ = blob_arrays()
+    coords = load().tsne_of(embedding, perplexity=50, seed=0)
+    assert coords.shape == (100, 2)
+    centres = np.array([coords[i * 25:(i + 1) * 25].mean(axis=0) for i in range(4)])
+    spread = max(np.linalg.norm(coords[i * 25:(i + 1) * 25] - centres[i], axis=1).max() for i in range(4))
+    apart = min(np.linalg.norm(centres[i] - centres[j]) for i in range(4) for j in range(i + 1, 4))
+    assert apart > 2 * spread
+
+
+def test_tsne_is_read_from_its_default_key(blobs):
+    plot("--adata", "base.h5ad", "--prefix", "S1.rna", "--membership", "a.csv", "--names", "seacells",
+         "--layout", "tsne", "--coords", "base.h5ad", "--placement", "mean", "--dpi", "40")
+    assert is_png("S1.rna.seacells.metacells.png")
+
+
+def test_transform_on_a_tsne_uses_knn(blobs, caplog):
+    plot("--adata", "base.h5ad", "--prefix", "S1.rna", "--membership", "a.csv", "--names", "seacells",
+         "--layout", "tsne", "--coords", "base.h5ad", "--placement", "transform", "--dpi", "40")
+    assert is_png("S1.rna.seacells.metacells.png")
+    assert "the t-SNE uses knn" in caplog.text
 
 
 def test_names_must_match_memberships(blobs):
@@ -153,4 +184,4 @@ def test_a_table_without_these_cells_is_refused(blobs):
     write_membership("other.csv", ["x1", "x2"], ["m0", "m0"])
     with pytest.raises(SystemExit, match="none of its barcodes"):
         plot("--adata", "base.h5ad", "--prefix", "S1", "--membership", "other.csv", "--names", "seacells",
-             "--umap", "base.h5ad")
+             "--coords", "base.h5ad")
