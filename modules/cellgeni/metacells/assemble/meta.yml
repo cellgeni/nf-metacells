@@ -1,6 +1,6 @@
 $schema: https://raw.githubusercontent.com/nextflow-io/schemas/refs/heads/main/module/v1/schema.json
 name: cellgeni/metacells/assemble
-version: 1.0.0
+version: 0.1.0
 kind: Process
 description: >
   Assembles a dataset's metacells object: a copy of its counts object with the elements of other objects of the same

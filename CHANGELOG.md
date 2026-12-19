@@ -1,7 +1,16 @@
 # Changelog
 
-All notable changes to nf-metacells. Pipeline releases use calendar versions (`YY-DDD`) from the redesign
-onwards; modules under `modules/cellgeni/` use semver and have their own versions in `meta.yml`.
+All notable changes to nf-metacells. Pipeline releases and modules each have their own semantic versions, at 0.x
+for now: a breaking change bumps the minor version, anything else the patch. Modules have theirs in `meta.yml`.
+26-353 is the only calendar version.
+
+## Unreleased
+
+### Changed
+
+- **Versions:** pipeline releases and modules use semantic versions at 0.x, as nf-sc-embedding's do. The six modules
+  are 0.1.0 and published to the `cellgeni` namespace of the Nextflow registry; the module versions 26-353 names
+  below (`seacells` 2.1.0 and the others) were never published.
 
 ## [26-353] - 2026-12-19
 

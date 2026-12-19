@@ -11,9 +11,8 @@ redirect_from:
 
 Why nf-metacells is built as it is: the layers, how it includes nf-sc-embedding, the modules, the records, the I/O
 contract, CPU and GPU, and the outputs. Code changes keep to it. Phases 0 to 6 of the redesign (started November
-2026) are on `dev`: phase 6 takes the embeddings from [nf-sc-embedding](https://github.com/cellgeni/nf-sc-embedding),
-included as a git submodule, and leads to the first tagged calendar release (`main` is still at `0.1.0`, the last
-legacy release). The [roadmap](roadmap.md) tracks what
+2026) are released: phase 6 takes the embeddings from [nf-sc-embedding](https://github.com/cellgeni/nf-sc-embedding),
+included as a git submodule, and was released as `26-353` (`0.1.0` is the last legacy release). The [roadmap](roadmap.md) tracks what
 exists and what comes next.
 
 1. TOC
@@ -86,12 +85,12 @@ registry.nextflow.io.
 
 | Module | Version | CPU | GPU (`task.accelerator`) | Output field |
 |---|---|---|---|---|
-| seacells | 2.1.0 | SEACells' model with a faster Frank-Wolfe step (same result) | the same updates in float64 on CuPy | `membership` |
-| hmetacells | 2.1.0 | per-group kNN + Paris hierarchy (sknetwork), balanced cut | per-group kNN on GPU | `membership` |
-| scanpy/aggregate | 1.2.0 | indicator matrix × counts (scipy, sparse stays sparse) | `rsc.get.aggregate` (sparse output) | `metacells` |
-| metacells/evaluate | 1.0.0 | QC metrics | – | `metrics` |
-| metacells/plot | 1.0.0 | metacells on the run's UMAP (or one computed from the embedding): at their cells' mean, their centroid's nearest cells' median, or by UMAP transform | – | `plots` |
-| metacells/assemble | 1.0.0 | copy the counts once, write elements and membership columns | – | `assembled` |
+| seacells | 0.1.0 | SEACells' model with a faster Frank-Wolfe step (same result) | the same updates in float64 on CuPy | `membership` |
+| hmetacells | 0.1.0 | per-group kNN + Paris hierarchy (sknetwork), balanced cut | per-group kNN on GPU | `membership` |
+| scanpy/aggregate | 0.1.0 | indicator matrix × counts (scipy, sparse stays sparse) | `rsc.get.aggregate` (sparse output) | `metacells` |
+| metacells/evaluate | 0.1.0 | QC metrics | – | `metrics` |
+| metacells/plot | 0.1.0 | metacells on the run's UMAP (or one computed from the embedding): at their cells' mean, their centroid's nearest cells' median, or by UMAP transform | – | `plots` |
+| metacells/assemble | 0.1.0 | copy the counts once, write elements and membership columns | – | `assembled` |
 
 `metacells/assemble` replaces `anndata/assemble`, a name nf-sc-embedding also uses in the `cellgeni` namespace.
 
