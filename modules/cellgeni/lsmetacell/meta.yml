@@ -1,0 +1,79 @@
+$schema: https://raw.githubusercontent.com/nextflow-io/schemas/refs/heads/main/module/v1/schema.json
+name: cellgeni/lsmetacell
+version: 0.1.0
+kind: Process
+description: >
+  LSMetacell (library size-stabilised metacells, Zhang & Zhu 2025) within the groups of an obs column: a membership
+  table (barcode,metacell) and a JSON summary. Within a group, each metacell grows from the unassigned cell of the
+  smallest library by drawing cells in proportion to their mean Pearson correlation with its cells, keeping a cell
+  only if it brings the metacell's total count closer to a target library size, so that metacells of a group hold
+  nearly equal counts. Written from the paper's algorithm; CPU only.
+keywords:
+  - metacells
+  - single-cell
+  - library size
+  - co-expression
+  - aggregation
+license: MIT
+authors:
+  - "@claptar"
+maintainers:
+  - "@claptar"
+requires:
+  nextflow: ">=26.10.6"
+tools:
+  - scanpy:
+      description: Single-cell analysis in Python; normalises the counts and selects each group's highly variable genes.
+      homepage: https://scanpy.readthedocs.io
+      license:
+        - BSD-3-Clause
+  - numpy:
+      description: The similarity matrices and the metacell growth.
+      homepage: https://numpy.org
+      license:
+        - BSD-3-Clause
+input:
+  - - name: id
+      type: string
+      description: Item id; default output prefix.
+    - name: adata
+      type: file
+      description: AnnData object with the counts, staged under input/; supplies the barcodes and the grouping column.
+      pattern: "*.{h5ad,zarr}"
+    - name: counts_key
+      type: string
+      description: "Optional element with the counts: X, layers/<name> or raw/X (default X)."
+    - name: output_prefix
+      type: string
+      description: Optional output prefix (default id).
+    - name: meta
+      type: record
+      description: Optional metadata, passed through unchanged; the script does not read it.
+output:
+  - - name: id
+      type: string
+      description: Item id.
+    - name: meta
+      type: record
+      description: Metadata passed through from the input.
+    - name: membership
+      type: file
+      description: "`<prefix>.membership.csv`: barcode,metacell (an empty metacell means unassigned)."
+      pattern: "*.membership.csv"
+    - name: summary
+      type: file
+      description: >
+        `<prefix>.lsmetacell.json`: n_cells, n_metacells, n_groups, unassigned, metacell_size, metacell_library,
+        library_to_target (with its coefficient of variation), singletons, seed, parameters, tool versions,
+        runtime_s and peak_rss_mb.
+      pattern: "*.lsmetacell.json"
+topics:
+  - - name: process
+      type: string
+      description: versions topic, the process name.
+    - name: tool
+      type: string
+      description: versions topic, `scanpy`.
+    - name: version
+      type: string
+      description: versions topic, the tool version.
