@@ -46,12 +46,14 @@ EPICAROUSEL(channel.of(record(id: 'S1.atac.counts.epicarousel', adata: file('S1.
 - `--n-neighbors` (default 15): neighbours of a cell in a chunk's graph;
 - `--shuffle`: chunk the cells in a random order, seeded by `--seed` (default 0), instead of the object's order.
 
-The module passes `--jobs ${task.cpus}`, so it processes that many chunks at once, in separate processes.
+The module passes `--jobs ${task.cpus}`, so it processes that many chunks at once, in separate processes, each on
+one thread.
 
 ## Behaviour worth knowing
 
-- **Each chunk's partition is EpiCarousel's.** The module makes the same calls as EpiCarousel's `preprocess.py` and
-  `identify_metacells.py`, through episcanpy's wrappers, with the same settings:
+- **Each chunk's partition is EpiCarousel's** for the same library versions and thread count. The module makes the
+  same calls as EpiCarousel's `preprocess.py` and `identify_metacells.py`, through episcanpy's wrappers, with the
+  same settings:
   1. counts binarised;
   2. scanpy's `filter_genes(min_cells=ceil(0.01 × cells))`;
   3. scikit-learn's `TfidfTransformer(smooth_idf=False, norm="l2")` with 1 taken off the idf;
@@ -60,6 +62,11 @@ The module passes `--jobs ${task.cpus}`, so it processes that many chunks at onc
   6. igraph's weighted walktrap.
   
   Above 4,096 cells, scanpy finds the neighbours with pynndescent, seeded.
+- **One thread per chunk.** Walktrap amplifies rounding differences into other partitions. Multithreaded BLAS
+  rounds the PCA differently: on PBMC10K's first 10,000 ATAC cells, the partitions at 1 and 4 BLAS threads agree with
+  an adjusted Rand index (ARI) of only 0.79, in EpiCarousel as in the module. Library versions matter just as much: the module on scanpy 1.12.5 and EpiCarousel on
+  scanpy 1.9.8 agree with an ARI of 0.78. So each chunk runs on one BLAS and numba thread, and the partition does not
+  depend on `task.cpus` or `--jobs`. It still depends on the image.
 - **Metacells never cross chunks.** Cells of one state that fall into different chunks end up in different metacells,
   as in EpiCarousel.
 - **Chunks are balanced.** EpiCarousel takes chunks of exactly `--chunk-size` cells and leaves the rest in a last
@@ -72,7 +79,8 @@ The module passes `--jobs ${task.cpus}`, so it processes that many chunks at onc
   made at the number of pieces, with a warning.
 - **Counts are binarised before anything else,** so their size does not matter. EpiCarousel casts them to int8
   first, which wraps counts above 127, but its binarisation then hides that.
-- **CPU only.** Walktrap has no GPU implementation. Each chunk uses `OMP_NUM_THREADS / jobs` BLAS threads.
+- **CPU only.** Walktrap has no GPU implementation. On one thread, a chunk of 10,000 PBMC10K cells (111,743 peaks)
+  takes about two minutes; all 10,970 PBMC10K cells in three chunks take 97 s with three jobs.
 
 Container: `community.wave.seqera.io/library/python_python-igraph_scanpy_anndata_pruned:f3ed81f62305813f`
 ([`docker/igraph`](https://github.com/cellgeni/nf-metacells/blob/main/docker/igraph/environment.yml)). Versions

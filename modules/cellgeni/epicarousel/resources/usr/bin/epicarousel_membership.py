@@ -19,12 +19,14 @@ the package's. Two differences, both for robustness: chunks are balanced (25,000
 8,334 rather than 10,000, 10,000 and 5,000, so no chunk is left with a handful of cells), and with --constrain-by
 each group of that obs column is chunked on its own, so metacells never mix groups. --shuffle draws the chunks at
 random (seeded) instead of in the object's order. Metacells never cross chunks.
+
+Each chunk runs on one thread (BLAS and numba), and --jobs chunks at once: walktrap turns the rounding differences of
+multithreaded BLAS in the PCA into other partitions, so the partition must not depend on the machine's thread count.
 """
 
 import argparse
 import json
 import math
-import os
 import resource
 import sys
 import time
@@ -104,16 +106,21 @@ def chunk_metacells(counts: sp.csr_matrix, gamma: float, steps: int, min_cells_f
 
 
 def _run(task: tuple) -> dict:
-    counts, settings, threads = task
+    """One chunk on one thread: walktrap turns the rounding of multithreaded BLAS in the PCA into another partition
+    (adjusted Rand index 0.79 between 1 and 4 BLAS threads on 10,000 cells; numba's threads change nothing, but are
+    pinned too), so the thread count must not depend on the machine. Chunks run in parallel instead."""
+    counts, settings = task
+    import numba
     from threadpoolctl import threadpool_limits
 
-    with threadpool_limits(threads):
+    numba.set_num_threads(1)
+    with threadpool_limits(1):
         return chunk_metacells(counts, **settings)
 
 
 def epicarousel(counts: sp.csr_matrix, groups: pd.Series | None, gamma: float, chunk_size: int, steps: int,
-                min_cells_fraction: float, n_comps: int, n_neighbors: int, shuffle: bool, seed: int, jobs: int,
-                threads: int) -> dict:
+                min_cells_fraction: float, n_comps: int, n_neighbors: int, shuffle: bool, seed: int,
+                jobs: int) -> dict:
     """Metacell indices for every cell (-1: unassigned, its group missing), and the chunks they came from."""
     n = counts.shape[0]
     order = np.random.default_rng(seed).permutation(n) if shuffle else np.arange(n)
@@ -130,7 +137,7 @@ def epicarousel(counts: sp.csr_matrix, groups: pd.Series | None, gamma: float, c
     settings = {"gamma": gamma, "steps": steps, "min_cells_fraction": min_cells_fraction, "n_comps": n_comps,
                 "n_neighbors": n_neighbors}
     jobs = max(1, min(jobs, len(chunks)))
-    tasks = [(counts[cells], settings, max(1, threads // jobs)) for cells in chunks]
+    tasks = [(counts[cells], settings) for cells in chunks]
     if jobs == 1:
         results = [_run(task) for task in tasks]
     else:
@@ -182,10 +189,9 @@ def main(argv: list[str] | None = None) -> int:
     groups = None
     if args.constrain_by:
         groups = pd.Series(reader.read(f"obs/{args.constrain_by}")).astype("object")
-    threads = int(os.environ.get("OMP_NUM_THREADS", "1"))
     jobs = max(1, args.jobs)
     result = epicarousel(counts, groups, args.gamma, args.chunk_size, args.steps, args.min_cells_fraction,
-                         args.n_comps, args.n_neighbors, args.shuffle, args.seed, jobs, threads)
+                         args.n_comps, args.n_neighbors, args.shuffle, args.seed, jobs)
 
     index = result["membership"]
     metacells = np.array([f"EpiCarousel-{i}" if i >= 0 else "" for i in index], dtype=object)

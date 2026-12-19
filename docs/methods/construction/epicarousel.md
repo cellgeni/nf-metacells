@@ -27,7 +27,7 @@ clustering, so its memory is bounded by a chunk rather than by the atlas.
 | CPU | a port of [EpiCarousel](https://github.com/BioX-NKU/EpiCarousel)'s metacell step, making its calls: scikit-learn's TF-IDF, scanpy's PCA and UMAP connectivities, igraph's walktrap; chunks run in parallel |
 | GPU | no: walktrap has no GPU implementation |
 | Output | a membership, every cell in a metacell; EpiCarousel's own profiles average the counts, the pipeline would sum them |
-| Deterministic | yes; the same partition of each chunk as EpiCarousel |
+| Deterministic | yes, whatever the CPUs: each chunk runs on one thread, as thread counts change walktrap's partition; the same partition of each chunk as EpiCarousel on the same libraries |
 
 ## How it works
 

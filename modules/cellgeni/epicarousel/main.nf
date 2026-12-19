@@ -5,7 +5,7 @@ nextflow.enable.types = true
  * `<prefix>.epicarousel.json` (sizes, chunks, settings, runtime, peak memory, versions). A port of EpiCarousel's
  * metacell step: the cells split into chunks of at most --chunk-size, each chunk binarised, its rare peaks dropped,
  * TF-IDF, PCA and UMAP connectivities (scanpy), then igraph's walktrap cut into int(cells / gamma) metacells. CPU
- * only; chunks run --jobs at a time (task.cpus). ext.args: `--gamma <cells per metacell>` is required; also
+ * only; one thread per chunk, task.cpus chunks at a time. ext.args: `--gamma <cells per metacell>` is required; also
  * --chunk-size (10000), --constrain-by <obs column> (chunk each group apart), --steps (4), --min-cells-fraction
  * (0.01), --n-comps (50), --n-neighbors (15), --shuffle and --seed (0). The counts key comes from the record.
  */
@@ -33,7 +33,8 @@ process EPICAROUSEL {
 
     script:
     """
-    export OMP_NUM_THREADS=${task.cpus} OPENBLAS_NUM_THREADS=${task.cpus}
+    # One thread per chunk, task.cpus chunks at once: thread counts change walktrap's partition, chunks do not
+    export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMBA_NUM_THREADS=1
     # A private cache: TMPDIR is a node's shared /tmp on the farm, where another user's /tmp/numba is not writable
     cache=\$(mktemp -d)
     trap 'rm -rf "\$cache"' EXIT

@@ -44,7 +44,7 @@ def same_partition(a, b) -> bool:
 
 
 def run(matrix, groups=None, **overrides):
-    settings = {"gamma": 10, "chunk_size": 10000, **SETTINGS, "shuffle": False, "seed": 0, "jobs": 1, "threads": 1}
+    settings = {"gamma": 10, "chunk_size": 10000, **SETTINGS, "shuffle": False, "seed": 0, "jobs": 1}
     settings.update(overrides)
     return ec.epicarousel(matrix, groups, **settings)
 
@@ -86,10 +86,10 @@ def test_constrain_by_groups_and_missing_labels():
     assert [c["cells"] for c in result["chunks"]] == [75, 80, 80, 80, 80]
 
 
-def test_jobs_and_threads_do_not_change_the_partition():
+def test_jobs_do_not_change_the_partition():
     one = run(counts(), chunk_size=150)["membership"]
-    two = run(counts(), chunk_size=150, jobs=2, threads=2)["membership"]
-    assert np.array_equal(one, two)
+    three = run(counts(), chunk_size=150, jobs=3)["membership"]
+    assert np.array_equal(one, three)
 
 
 def test_shuffle_is_seeded():
