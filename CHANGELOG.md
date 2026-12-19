@@ -58,7 +58,7 @@ embeddings, scored, drawn on its UMAPs and summed over every modality of their c
 
 ### Added
 
-- **Docs:** a documentation site in `docs/` (Jekyll, just-the-docs; GitHub Pages from `main:/docs`): quickstart,
+- **Docs:** a documentation site in `docs/` (Jekyll, just-the-docs; GitHub Pages from `dev:/docs`): quickstart,
   getting started, how it works, guides, a Methods section with a page per construction method (planned ones
   marked), the evaluation metrics, the aggregation and the plot placements, each with formulas and PBMC10K figures
   (`docs/_scripts/pbmc10k/`), the reference, troubleshooting and developer pages. `docs/architecture.md` moved to

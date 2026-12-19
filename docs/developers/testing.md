@@ -65,7 +65,7 @@ parity checks (`tests/gpu/parity_*.py`). Building and tagging the images is in `
 
 ## The docs site
 
-The site is `docs/`, built by GitHub Pages from `main` with the [Just the Docs](https://just-the-docs.com) theme.
+The site is `docs/`, built by GitHub Pages from `dev` (on every push) with the [Just the Docs](https://just-the-docs.com) theme.
 
 - **PBMC10K figures and numbers.** `docs/_scripts/pbmc10k/run.sh` runs the pipeline on PBMC10K and copies its
   figures into `docs/assets/pbmc10k/` and its numbers into `docs/_data/pbmc10k.json`, which the method pages read:
