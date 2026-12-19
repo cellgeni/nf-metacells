@@ -9,7 +9,7 @@ images are our own builds on quay.io/cellgeni.
 | `community.wave.seqera.io/library/python_pip_scanpy_anndata_pruned:a5329e1ed934ad90` ([scanpy](scanpy/environment.yml)) | Python 3.12, scanpy 1.12.6, anndata 0.13.4, pandas 2.3.3, scikit-misc, scikit-network | CPU path of hmetacells and scanpy/aggregate; metacells/evaluate, plot and assemble |
 | `quay.io/cellgeni/rapids-singlecell:0.18.1` | the scanpy stack plus rapids-singlecell 0.18.1, RAPIDS 26.6 (cuDF, cuML, cuGraph, cuVS) and CuPy 14.2, CUDA 12 | GPU path of hmetacells and scanpy/aggregate |
 | `quay.io/cellgeni/seacells:a1173c8-cpu`, `a1173c8-gpu` | SEACells at commit a1173c8, palantir 1.4.6, scanpy 1.12.6; `-gpu` adds cuML 26.6 and CuPy 14.2 | seacells |
-| `community.wave.seqera.io/library/python_pytorch_einops_scanpy_pruned:6e339df6fb0b923f` ([metaq-cpu](metaq-cpu/environment.yml), `docker/wave/metaq.nf`) | Python 3.12, PyTorch 2.6.0 (CPU), scanpy 1.12.5, anndata 0.13.4, pandas 2.3.3, einops; conda-forge only | CPU path of metaq |
+| `community.wave.seqera.io/library/python_pytorch_einops_scanpy_pruned:6e339df6fb0b923f` ([metaq-cpu](metaq-cpu/environment.yml), `docker/wave/metaq-cpu.nf`) | Python 3.12, PyTorch 2.6.0 (CPU), scanpy 1.12.5, anndata 0.13.4, pandas 2.3.3, einops; conda-forge only | CPU path of metaq |
 | `quay.io/cellgeni/metaq:9289d5d-gpu` | PyTorch 2.6.0 built for CUDA 12.4, scanpy 1.12.6, anndata 0.13.4, pandas 2.3.3, einops; MetaQ's code is vendored in the module | GPU path of metaq |
 
 ## Rules
