@@ -19,6 +19,9 @@ for now: a breaking change bumps the minor version, anything else the patch. Mod
   computed by the figure task (scikit-learn's Barnes-Hut t-SNE of the embedding, perplexity 30, PCA initialisation,
   seeded) until nf-sc-embedding draws one. `--plot_placement transform` stays a UMAP placement: t-SNE figures use
   `knn` then.
+- **Docs:** [Visualisation](https://cellgeni.github.io/nf-metacells/methods/visualisation/) describes both layouts and
+  shows PBMC10K's metacells on a t-SNE. The PBMC10K figures and numbers come from a new run, whose gex PCA differs
+  from the last one's in float rounding only, enough to shift SEACells and hierarchical metacells slightly.
 
 ### Changed
 
