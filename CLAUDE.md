@@ -48,6 +48,11 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
   `tests/python/test_seacells_fit.py` in the SEACells CPU one (pytest is not in the images: `pip install --target`
   it into `.dev/` and add that to `PYTHONPATH`; run on a compute node).
 - GPU images: `tests/gpu/run_smoke.sh` (one LSF job per GPU model); building and tagging rules in `docker/README.md`.
+- Docs site: `docs/` (Jekyll, just-the-docs; GitHub Pages from `main:/docs`, so it goes live at a release). Build it
+  with `.dev/jekyll/build.sh` on a compute node (Ruby container; copied from nf-sc-embedding's `.dev/jekyll/`, not
+  committed) and check it with `python3 .dev/jekyll/check_site.py .dev/jekyll/site docs` (pages, links, anchors,
+  formulas, includes). `docs/_scripts/pbmc10k/run.sh` reruns PBMC10K and rewrites `docs/assets/pbmc10k/` and
+  `docs/_data/pbmc10k.json`; the pages' prose about the figures is written by hand, so reread it after a rerun.
 
 ## Conventions
 
@@ -90,6 +95,10 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
 - From the submodule's `workflows/types.nf`, include only `Row`, `EmbeddingInput`, `DatasetRow`, `EmbeddingRow` and
   `Master`: its `Plots` and `Assembled` clash with ours, and included types cannot be aliased.
 - meta.yml input/output names must be identifiers; the module/v1 schema rejects glob names like `'*.csv'`.
+- Every new method, or user-visible step, gets its page in `docs/methods/` in the layout of the others (At a
+  glance, How it works, In the pipeline, On PBMC10K, References, every reference checked against its DOI), its row in
+  `docs/methods/index.md` and the README's table, and a rerun of PBMC10K. A planned method's page opens with
+  `{: .planned }`. New parameters go into `docs/reference/parameters.md` too.
 
 ## Known gotchas
 

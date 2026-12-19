@@ -28,7 +28,7 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
   - the slim object of embeddings, the embeddings, kNN graphs and UMAPs as numpy files and nf-sc-embedding's
     figures are published as nf-sc-embedding publishes them;
   - index files are in `index/`, with `runs.csv` and `pipeline_info/software_versions.yml`.
-- **Parameters** (README has the table): `--membership_assay rna|atac` is `--membership_modality gex|atac|all`,
+- **Parameters** ([Migrating](docs/reference/migrating.md) has the table): `--membership_assay rna|atac` is `--membership_modality gex|atac|all`,
   `--rna_counts_key` is `--gex_counts_key`, `--eval_labels` is `--label_key` (default `celltype`; a dataset
   without the column is evaluated without purity), `--aggregate_assays` is `--aggregate_modalities` (which adds
   `none`) and `--gpuqueue` is `--gpu_queue`. Removed: `--cell_metadata` (the samplesheet's `metadata` column),
@@ -53,6 +53,11 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
 
 ### Added
 
+- **Docs:** a documentation site in `docs/` (Jekyll, just-the-docs; GitHub Pages from `main:/docs`): quickstart,
+  getting started, how it works, guides, a Methods section with a page per construction method (planned ones
+  marked), the evaluation metrics, the aggregation and the plot placements, each with formulas and PBMC10K figures
+  (`docs/_scripts/pbmc10k/`), the reference, troubleshooting and developer pages. `docs/architecture.md` moved to
+  `docs/developers/architecture.md`; the README is now an overview, and `CITATIONS.md` lists the tools to cite.
 - `cellgeni/metacells/plot` 1.0.0 draws metacells on a UMAP of the cells: one figure per method, and one with the
   methods side by side, each metacell sized by its cell count and coloured by its cells' majority label. The pipeline
   runs it per embedding the methods ran on, on nf-sc-embedding's UMAP of it, into `<dir>/plots/`; `--plot false`
@@ -102,8 +107,8 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
 
 ## [26-336] - 2026-12-02
 
-Redesign into per-step CPU/GPU modules — see [docs/architecture.md](docs/architecture.md). The README has a table of
-the renamed parameters.
+Redesign into per-step CPU/GPU modules — see [docs/developers/architecture.md](docs/developers/architecture.md). [Migrating](docs/reference/migrating.md) has
+a table of the renamed parameters.
 
 ### Added
 
