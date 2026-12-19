@@ -7,6 +7,7 @@ metacells images are our own builds on quay.io/cellgeni.
 | Image | Contents | Used by |
 |---|---|---|
 | `community.wave.seqera.io/library/python_pip_scanpy_anndata_pruned:a5329e1ed934ad90` ([scanpy](scanpy/environment.yml)) | Python 3.12, scanpy 1.12.6, anndata 0.13.4, pandas 2.3.3, scikit-misc, scikit-network | CPU path of hmetacells and scanpy/aggregate; metacells/evaluate, plot and assemble |
+| `community.wave.seqera.io/library/python_python-igraph_anndata_pandas_pruned:a71d574c6420826e` ([igraph](igraph/environment.yml)) | Python 3.12, python-igraph 1.0.0, anndata 0.13.4, pandas 2.3.3, scikit-learn 1.9.1, all from conda-forge at the scanpy image's versions | supercell |
 | `quay.io/cellgeni/rapids-singlecell:0.18.1` | the scanpy stack plus rapids-singlecell 0.18.1, RAPIDS 26.6 (cuDF, cuML, cuGraph, cuVS) and CuPy 14.2, CUDA 12 | GPU path of hmetacells and scanpy/aggregate |
 | `quay.io/cellgeni/seacells:a1173c8-cpu`, `a1173c8-gpu` | SEACells at commit a1173c8, palantir 1.4.6, scanpy 1.12.6; `-gpu` adds cuML 26.6 and CuPy 14.2 | seacells |
 | `quay.io/cellgeni/metacells:0.9.5` | Python 3.12, metacells 0.9.5, scanpy 1.12.6, anndata 0.13.4, pandas 2.3.3 | mc2 |
@@ -30,20 +31,25 @@ metacells images are our own builds on quay.io/cellgeni.
 
 ## Wave images (CPU)
 
-`<image>/environment.yml` pins conda-forge Python 3.12 and pip, and the Python packages under `pip:`. Wave freezes
-each build into the public `community.wave.seqera.io` registry, tagged with a hash of the build: any change to the
-file, comments included, gives a new tag. Wave builds pip packages only for a signed-in user: export a Seqera
-Platform token as `TOWER_ACCESS_TOKEN` first. Build after editing a file and copy the printed names into the
-modules, their READMEs, this table and `.github/workflows/ci.yml`:
+`<image>/environment.yml` pins conda-forge Python 3.12 and the Python packages: from pip under `pip:` (scanpy), or
+from conda-forge only (igraph). Wave freezes each build into the public `community.wave.seqera.io` registry, tagged
+with a hash of the build: any change to the file, comments included, gives a new tag. Build after editing a file and
+copy the printed name into the modules, their READMEs, this table and `.github/workflows/ci.yml`:
 
 ```bash
 module load cellgen/nextflow/26.10.7
-cd docker/wave && nextflow inspect main.nf -concretize   # 5-10 min per new build; unchanged files return at once
+cd docker/wave && nextflow inspect <image>.nf -concretize   # 5-10 min per new build; unchanged files return at once
 ```
+
+- **pip needs a token.** Since December 2026 Wave builds environments with pip packages only for authenticated
+  users: export a Seqera Platform access token as `TOWER_ACCESS_TOKEN` first. conda-forge-only environments build
+  without one, so new images use conda-forge packages where they exist.
+- **One script per image,** because `nextflow inspect` resolves every process of a script: a script that also named
+  the scanpy image would fail without a token even when only the igraph one is wanted.
 
 ## quay.io images (CUDA, SEACells, metacells)
 
-metacells is on PyPI only, so without a Seqera token its image cannot be a Wave build: it is built here like the others.
+metacells is on PyPI only (no conda-forge package), so its image is built here rather than on Wave.
 
 - `requirements*.in` lists what an image needs; `requirements*.txt` is the lock the build installs. The SEACells
   locks are the environments of the Phase 0 spike. After editing an `.in` file, recompile its lock:
@@ -65,7 +71,8 @@ docker build --build-arg VARIANT=gpu -t quay.io/cellgeni/seacells:a1173c8-gpu do
 docker push quay.io/cellgeni/<image>:<tag>
 ```
 
-Repositories created on quay.io are private: make them public, so that the farm and CI can pull without logging in.
+The quay robot can push to a repository but not create one: an organisation admin creates it, gives the robot
+write access and makes it public, so that the farm and CI can pull without logging in.
 
 ## Test the images
 
