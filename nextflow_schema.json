@@ -206,7 +206,7 @@
         "seacells_n_metacells": {
           "type": "integer",
           "minimum": 1,
-          "description": "Number of metacells per sample (overrides --metacell_size)."
+          "description": "Number of metacells of each embedding (overrides --metacell_size)."
         },
         "seacells_n_waypoint_eigs": {
           "type": "integer",
