@@ -64,7 +64,7 @@ The samplesheet and runs sheet, or the embeddings sheet, and where the results g
 | `--seacells_convergence_epsilon` | `1e-05` | number | Convergence threshold, relative to the initial residual sum of squares. |
 | `--seacells_min_iter` | `10` | integer | Minimum number of iterations. |
 | `--seacells_max_iter` | `50` | integer | Maximum number of iterations. |
-| `--seacells_use_sparse` |  | boolean | Use the sparse CPU implementation. |
+| `--seacells_use_sparse` |  | boolean | Use SEACells' legacy sparse CPU backend. It has no GPU path: --engine auto keeps such fits on the CPU, and --seacells_engine gpu is refused. |
 | `--seacells_fw` | `exact` | `exact`, `incremental` | Frank-Wolfe updates of the SEACells fit: exact (upstream's arithmetic, bitwise) or incremental (carried-forward products, faster). `exact` gives upstream SEACells' A, B, RSS and labels bit for bit, by construction. `incremental` is several times faster and takes upstream's steps except at exact ties, which upstream breaks by the rounding of its matrix products: there it can pick the other vertex, and the fit may then follow a different, equally valid path (see the seacells module README). |
 | `--seacells_gpu_cells` | `100000` | integer | Under auto, SEACells runs on a GPU from this many cells. A SEACells iteration costs cells × metacells², so the count is scaled to 75 cells per metacell: 60k cells in metacells of 30 count as 110k. Fits have converged in 23-44 iterations; at 100k cells an iteration takes about 250 s on 16 CPU cores and 50 s on an A100, so a CPU fit takes 1.5-3 h (up to twice that on a loaded node) against 20-40 min on the GPU, plus its queue wait. From about 150k cells a CPU fit risks the normal queue's 12 h limit. |
 

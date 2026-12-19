@@ -33,8 +33,10 @@ nf-sc-embedding's steps (PCA, LSI, UMAP, …) follow its own rules under `auto`:
 A SEACells iteration costs cells × metacells², so the GPU pays off only for large fits. `auto` sends a fit to the GPU
 when it costs as much as `--seacells_gpu_cells` (100,000) cells at 75 per metacell: from 100,000 cells at the default
 size, from fewer with smaller metacells (more of them), and from more with larger ones (about 160,000 at 150 cells per
-metacell). Below that, a CPU fit is short enough that a GPU job's wait for a GPU would cost most of what it saves. The GPU gives the CPU's partition: the kernel and the initial archetypes
-come from the CPU and the updates run in float64 ([SEACells](../methods/construction/seacells.md#in-the-pipeline)).
+metacell). Below that, a CPU fit is short enough that a GPU job's wait for a GPU would cost most of what it saves.
+The GPU gives the CPU's partition: the kernel and the initial archetypes come from the CPU and the updates run in
+float64 ([SEACells](../methods/construction/seacells.md#in-the-pipeline)). Fits with `--seacells_use_sparse` always
+stay on the CPU: SEACells' legacy sparse backend has no GPU path, and `--seacells_engine gpu` with it is refused.
 
 ## On the Sanger farm
 
