@@ -168,6 +168,10 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
 
 - One branch per phase or feature, merged into `dev`; `main` only moves at releases (fast-forward).
 - Commits are atomic (one concern each) with short, to-the-point one-line messages.
-- Pipeline releases use calendar versions (`YY-DDD`, as nf-cellbender); modules use semver and are published
-  from `modules/cellgeni/` to the `cellgeni` registry namespace. Published versions are never changed — bump.
+- Pipeline releases and modules use semver at 0.x (the maintainer's rule, as nf-sc-embedding): a breaking change
+  bumps the minor version (0.1.2 to 0.2.0), anything else the patch, and nothing goes to 1.0.0 until the maintainer
+  says so. `26-353` is the only calendar tag; leave it and `0.1.0` (legacy) as they are. Modules are published from
+  `modules/cellgeni/` to the `cellgeni` registry namespace. Published versions are never changed — bump. The
+  registry also holds the legacy pipeline's `seacells` 1.0.0 and 1.1.0, `hmetacells` 1.0.0 and `scanpy/aggregate`
+  1.0.0 (tuple inputs).
 - Record every user-visible change in `CHANGELOG.md`.
