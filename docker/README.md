@@ -1,15 +1,15 @@
 # Container images
 
 Modules pin every image by an immutable tag; none uses `latest`. The CPU images are Seqera Containers (Wave)
-builds of the conda environment files here, with their Python packages installed from pip; the CUDA and SEACells
-images are our own builds on quay.io/cellgeni.
+builds of the conda environment files here, with their Python packages installed from pip; the CUDA, SEACells and
+metacells images are our own builds on quay.io/cellgeni.
 
 | Image | Contents | Used by |
 |---|---|---|
 | `community.wave.seqera.io/library/python_pip_scanpy_anndata_pruned:a5329e1ed934ad90` ([scanpy](scanpy/environment.yml)) | Python 3.12, scanpy 1.12.6, anndata 0.13.4, pandas 2.3.3, scikit-misc, scikit-network | CPU path of hmetacells and scanpy/aggregate; metacells/evaluate, plot and assemble |
 | `quay.io/cellgeni/rapids-singlecell:0.18.1` | the scanpy stack plus rapids-singlecell 0.18.1, RAPIDS 26.6 (cuDF, cuML, cuGraph, cuVS) and CuPy 14.2, CUDA 12 | GPU path of hmetacells and scanpy/aggregate |
 | `quay.io/cellgeni/seacells:a1173c8-cpu`, `a1173c8-gpu` | SEACells at commit a1173c8, palantir 1.4.6, scanpy 1.12.6; `-gpu` adds cuML 26.6 and CuPy 14.2 | seacells |
-| `community.wave.seqera.io/library/METACELLS_IMAGE` ([metacells](metacells/environment.yml)) | Python 3.12, metacells 0.9.5, scanpy 1.12.6, anndata 0.13.4, pandas 2.3.3 | mc2 |
+| `quay.io/cellgeni/metacells:0.9.5` | Python 3.12, metacells 0.9.5, scanpy 1.12.6, anndata 0.13.4, pandas 2.3.3 | mc2 |
 
 ## Rules
 
@@ -32,15 +32,18 @@ images are our own builds on quay.io/cellgeni.
 
 `<image>/environment.yml` pins conda-forge Python 3.12 and pip, and the Python packages under `pip:`. Wave freezes
 each build into the public `community.wave.seqera.io` registry, tagged with a hash of the build: any change to the
-file, comments included, gives a new tag. Build after editing a file and copy the printed names into the modules,
-their READMEs, this table and `.github/workflows/ci.yml`:
+file, comments included, gives a new tag. Wave builds pip packages only for a signed-in user: export a Seqera
+Platform token as `TOWER_ACCESS_TOKEN` first. Build after editing a file and copy the printed names into the
+modules, their READMEs, this table and `.github/workflows/ci.yml`:
 
 ```bash
 module load cellgen/nextflow/26.10.7
 cd docker/wave && nextflow inspect main.nf -concretize   # 5-10 min per new build; unchanged files return at once
 ```
 
-## quay.io images (CUDA, SEACells)
+## quay.io images (CUDA, SEACells, metacells)
+
+metacells is on PyPI only, so without a Seqera token its image cannot be a Wave build: it is built here like the others.
 
 - `requirements*.in` lists what an image needs; `requirements*.txt` is the lock the build installs. The SEACells
   locks are the environments of the Phase 0 spike. After editing an `.in` file, recompile its lock:
@@ -66,8 +69,9 @@ Repositories created on quay.io are private: make them public, so that the farm 
 
 ## Test the images
 
-- CPU: CI runs `pytest shared/python tests/python` inside the scanpy image and `tests/python/test_seacells_fit.py`
-  inside the SEACells CPU image. The module nf-tests run on the farm, by hand (`--profile singularity`).
+- CPU: CI runs `pytest shared/python tests/python` inside the scanpy image, `tests/python/test_seacells_fit.py`
+  inside the SEACells CPU image and `tests/python/test_mc2.py` inside the metacells image. The module nf-tests run
+  on the farm, by hand (`--profile singularity`).
 - GPU: `tests/gpu/run_smoke.sh` submits one LSF job per GPU model (A100 and H100 by default) that runs
   `tests/gpu/smoke_rapids.py` and `tests/gpu/smoke_seacells.py` in the GPU images, and the CPU/GPU parity checks.
   Run it after changing a GPU image.
