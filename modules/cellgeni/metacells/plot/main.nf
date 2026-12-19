@@ -3,12 +3,13 @@ nextflow.enable.types = true
 /*
  * Metacells drawn on a UMAP of the cells: `<prefix>.<name>.metacells.png` per membership and, with more than one,
  * `<prefix>.compare.metacells.png` with a panel each. Cells are small points, coloured by --labels when given; each
- * metacell is a larger point at the mean UMAP position of its cells, sized by its cell count and coloured by its
- * cells' majority label (as SEACells' plot_2D). The UMAP comes from `umap` (element `umap_key`, default
- * obsm/X_umap) when given; otherwise it is computed once from the embedding (kNN graph, then UMAP, seeded), so every
- * membership is drawn on the same layout. `memberships` and `names` are in the same order.
- * ext.args: --labels <obs column>, --n-neighbors (default 15), --min-dist (default 0.5), --seed (default 0),
- * --dpi (default 150).
+ * metacell is a larger point, sized by its cell count and coloured by its cells' majority label, placed (--placement)
+ * at the mean UMAP position of its cells (as SEACells' plot_2D), at the median position of the cells nearest its
+ * centroid in the embedding (knn), or by UMAP's transform of its centroid. The UMAP comes from `umap` (element
+ * `umap_key`, default obsm/X_umap) when given; otherwise it is computed once from the embedding (kNN graph, then
+ * UMAP, seeded), so every membership is drawn on the same layout. `memberships` and `names` are in the same order.
+ * ext.args: --labels <obs column>, --placement mean|knn|transform (default mean), --knn-k (default 10),
+ * --n-neighbors (default 15), --min-dist (default 0.5), --seed (default 0), --dpi (default 150).
  */
 process METACELLS_PLOT {
     tag id

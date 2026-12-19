@@ -38,15 +38,28 @@ METACELLS_PLOT(channel.of(record(id: 'S1.gex.pca', adata: file('S1.gex.embedding
 
 - **Cells:** small points, coloured by `--labels` when given (grey otherwise). Cells a method leaves unassigned
   are drawn too.
-- **Metacells:** a larger point at the mean UMAP position of the metacell's cells, as SEACells' `plot_2D` draws
-  them. Its size follows its cell count, and its colour is its cells' majority label (ties go to the first label
-  in sort order, as `metacells/evaluate` reports them).
+- **Metacells:** a larger point, sized by its cell count and coloured by its cells' majority label (ties go to the
+  first label in sort order, as `metacells/evaluate` reports them). `--placement` puts it on the layout:
+  - `mean` (default): the mean UMAP position of its cells, as SEACells' `plot_2D` draws them. A metacell whose
+    cells lie in separate parts of the UMAP lands between them, away from every cell.
+  - `knn`: the median UMAP position of the `--knn-k` (10) cells nearest its centroid in the embedding, as Kobak and
+    Berens ([2019](https://doi.org/10.1038/s41467-019-13056-x)) position new cells on a t-SNE atlas.
+  - `transform`: its centroid embedded by umap-learn's `transform`, started from the weighted mean position of its
+    `--n-neighbors` nearest cells and optimised with the cells held in place. The UMAPs of nf-sc-embedding (scanpy's
+    and rapids-singlecell's) embed a kNN graph and keep no model, so the script fits one on the embedding without
+    layout epochs and gives it the UMAP's positions; `--n-neighbors`, `--min-dist` and `--seed` should be the
+    UMAP's. It adds 1–2 minutes to a task (on REQ-85978: 2.5 min at 4,500 cells, most of it numba compiling
+    umap-learn; 1 min at 15,600 cells once compiled), where `mean` and `knn` take seconds.
+
+  A metacell's centroid is the mean of its cells' rows of the embedding: in a PCA, the projection of their mean
+  profile.
 - **The layout:** without `umap`, a kNN graph and a UMAP of the embedding, seeded, computed once per task. Every
   membership of the task is drawn on that one layout.
 
 ## Options
 
-`ext.args`: `--labels <obs column>` (a column the object lacks is skipped with a warning), `--n-neighbors`
-(default 15), `--min-dist` (default 0.5), `--seed` (default 0), `--dpi` (default 150).
+`ext.args`: `--labels <obs column>` (a column the object lacks is skipped with a warning), `--placement
+mean|knn|transform` (default `mean`), `--knn-k` (default 10), `--n-neighbors` (default 15) and `--min-dist` (default
+0.5) of the UMAP computed or transformed onto, `--seed` (default 0), `--dpi` (default 150).
 
 Container: the scanpy Wave image (CPU). Versions are emitted on the `versions` topic.

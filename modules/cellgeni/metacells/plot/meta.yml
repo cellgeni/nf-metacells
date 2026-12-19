@@ -4,9 +4,10 @@ version: 1.0.0
 kind: Process
 description: >
   Metacells drawn on a UMAP of the cells, one PNG per membership and a side-by-side comparison when there are
-  several. Cells are small points coloured by an obs column; each metacell is a larger point at the mean UMAP
-  position of its cells, sized by its cell count and coloured by its majority label. The UMAP is given or computed
-  once from the embedding the methods ran on, so every membership is drawn on the same layout.
+  several. Cells are small points coloured by an obs column; each metacell is a larger point, sized by its cell
+  count and coloured by its majority label, at the mean UMAP position of its cells, at the median position of the
+  cells nearest its centroid in the embedding, or where UMAP's transform puts its centroid. The UMAP is given or
+  computed once from the embedding the methods ran on, so every membership is drawn on the same layout.
 keywords:
   - metacells
   - single-cell
@@ -22,6 +23,16 @@ tools:
   - scanpy:
       description: kNN graph and UMAP of the embedding, and the colour palettes.
       homepage: https://scanpy.readthedocs.io
+      license:
+        - BSD-3-Clause
+  - umap-learn:
+      description: Embeds the metacells' centroids onto the UMAP (--placement transform).
+      homepage: https://umap-learn.readthedocs.io
+      license:
+        - BSD-3-Clause
+  - scikit-learn:
+      description: Nearest cells of the metacells' centroids (--placement knn).
+      homepage: https://scikit-learn.org
       license:
         - BSD-3-Clause
   - matplotlib:

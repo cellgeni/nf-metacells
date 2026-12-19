@@ -77,7 +77,7 @@ registry.nextflow.io.
 | hmetacells | 2.1.0 | per-group kNN + sknetwork hierarchy | per-group kNN on GPU | `membership` |
 | scanpy/aggregate | 1.2.0 | indicator matrix × counts (scipy, sparse stays sparse) | `rsc.get.aggregate` (sparse output) | `metacells` |
 | metacells/evaluate | 1.0.0 | QC metrics | – | `metrics` |
-| metacells/plot | 1.0.0 | metacells on the run's UMAP (or one computed from the embedding) | – | `plots` |
+| metacells/plot | 1.0.0 | metacells on the run's UMAP (or one computed from the embedding): at their cells' mean, their centroid's nearest cells' median, or by UMAP transform | – | `plots` |
 | metacells/assemble | 1.0.0 | copy the counts once, write elements and membership columns | – | `assembled` |
 
 `metacells/assemble` replaces `anndata/assemble`, a name nf-sc-embedding also uses in the `cellgeni` namespace.
