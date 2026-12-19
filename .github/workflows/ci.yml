@@ -68,13 +68,14 @@ jobs:
   python-mc2:
     name: python tests (MC2)
     runs-on: ubuntu-latest
-    container: community.wave.seqera.io/library/METACELLS_IMAGE
+    container: quay.io/cellgeni/metacells:0.9.5
     steps:
       - uses: actions/checkout@v7
-      - name: Install pytest in the metacells image
-        run: pip install --no-cache-dir pytest==9.2.0
+      - name: Install pytest beside the image's environment (it has no pip)
+        run: /usr/local/bin/pip install --no-cache-dir --target /tmp/pytest pytest==9.2.0
       - name: Test the MC2 membership script
         env:
+          PYTHONPATH: /tmp/pytest
           NUMBA_CACHE_DIR: /tmp/numba
           MPLCONFIGDIR: /tmp/matplotlib
         run: python -m pytest tests/python/test_mc2.py -q

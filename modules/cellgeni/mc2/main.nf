@@ -13,7 +13,7 @@ nextflow.enable.types = true
  */
 process MC2 {
     tag id
-    container 'community.wave.seqera.io/library/METACELLS_IMAGE'
+    container 'quay.io/cellgeni/metacells:0.9.5'
 
     input:
     record(id: String, adata: Path, counts_key: String?, output_prefix: String?, meta: Record?)
