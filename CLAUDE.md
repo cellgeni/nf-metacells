@@ -160,6 +160,9 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
   `pandas<3` until the ecosystem catches up.
 - A Wave image tag is a hash of the whole environment file: any edit, even to a comment, needs a rebuild
   (`docker/README.md`) and new container lines.
+- Wave builds environments with pip packages only with a Seqera access token (`TOWER_ACCESS_TOKEN`), which this
+  farm account has not set: "Missing user access token - pip packages require an authenticated user". conda-forge-only
+  environments (`docker/igraph`) build without one, and each image has its own `docker/wave/<image>.nf`.
 - `cellgen/nextflow/26.10.7` is the small launcher, which downloads the framework into `~/.nextflow` on first use.
   A new shell finds Nextflow 25.04.4 first: load 26.10.7 in the same shell, or `nextflow lint` dies with a
   NullPointerException in `CmdLint.printErrors` instead of listing the errors.

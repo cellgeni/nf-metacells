@@ -1,0 +1,81 @@
+$schema: https://raw.githubusercontent.com/nextflow-io/schemas/refs/heads/main/module/v1/schema.json
+name: cellgeni/supercell
+version: 0.1.0
+kind: Process
+description: >
+  SuperCell metacells of a precomputed embedding: a membership table (barcode,metacell) and a JSON summary. A port
+  of the R package SuperCell's SCimplify_from_embedding: an exact kNN graph of the embedding cut by igraph's walktrap
+  into round(cells / gamma) metacells, giving the R package's own partition. Optionally SuperCell's approximation
+  for large datasets (walktrap on a sample, the other cells mapped to the nearest metacell).
+keywords:
+  - metacells
+  - single-cell
+  - clustering
+  - walktrap
+  - supercell
+license: MIT
+authors:
+  - "@claptar"
+maintainers:
+  - "@claptar"
+requires:
+  nextflow: ">=26.10.6"
+tools:
+  - igraph:
+      description: Network analysis; its walktrap community detection builds the dendrogram SuperCell cuts.
+      homepage: https://python.igraph.org
+      license:
+        - GPL-2.0-or-later
+  - scikit-learn:
+      description: Machine learning in Python; finds the exact nearest neighbours.
+      homepage: https://scikit-learn.org
+      license:
+        - BSD-3-Clause
+input:
+  - - name: id
+      type: string
+      description: Item id; default output prefix.
+    - name: adata
+      type: file
+      description: Base AnnData object, staged under input/; supplies the barcodes.
+      pattern: "*.{h5ad,zarr}"
+    - name: embedding
+      type: file
+      description: "Optional object holding the embedding, of the same cells (default: adata)."
+    - name: embedding_key
+      type: string
+      description: "Optional element key of the embedding (default: obsm/X_pca)."
+    - name: output_prefix
+      type: string
+      description: Optional output prefix (default id).
+    - name: meta
+      type: record
+      description: Optional metadata, passed through unchanged. The script does not read it; a pipeline config can.
+output:
+  - - name: id
+      type: string
+      description: Item id.
+    - name: meta
+      type: record
+      description: Metadata passed through from the input.
+    - name: membership
+      type: file
+      description: "`<prefix>.membership.csv`: barcode,metacell, every cell in a metacell."
+      pattern: "*.membership.csv"
+    - name: summary
+      type: file
+      description: >
+        `<prefix>.supercell.json`: n_cells, n_metacells, requested_metacells, unassigned, metacell_size, gamma, k,
+        steps, n_dims, embedding_key, approx, approx_n, sampled_cells, graph (edges, components), seed, runtime_s,
+        peak_rss_mb and tool versions.
+      pattern: "*.supercell.json"
+topics:
+  - - name: process
+      type: string
+      description: versions topic, the process name.
+    - name: tool
+      type: string
+      description: versions topic, `igraph`.
+    - name: version
+      type: string
+      description: versions topic, the tool version.

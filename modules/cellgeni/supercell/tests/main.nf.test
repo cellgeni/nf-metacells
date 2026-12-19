@@ -1,0 +1,81 @@
+nextflow_process {
+
+    name "Test Process SUPERCELL"
+    script "../main.nf"
+    process "SUPERCELL"
+
+    tag "modules"
+    tag "supercell"
+
+    test("metacells of the PCA in a slim object") {
+        config "./supercell.config"
+        when {
+            process {
+                """
+                input[0] = record(id: 'S1.gex.pca', adata: file("${projectDir}/tests/data/rna.embeddings.h5ad", checkIfExists: true),
+                                  embedding: null, embedding_key: 'obsm/X_pca', output_prefix: null,
+                                  meta: record(engine: 'cpu'))
+                """
+            }
+        }
+        then {
+            def out = process.out[0][0]
+            def rows = file(out.membership).readLines()
+            def summary = new groovy.json.JsonSlurper().parse(file(out.summary))
+            assertAll(
+                { assert process.success },
+                { assert file(out.membership).name == 'S1.gex.pca.membership.csv' },
+                { assert out.meta.engine == 'cpu' },
+                { assert rows[0] == 'barcode,metacell' },
+                { assert rows.size() == 401 },
+                // every cell in a metacell, round(400 / 10) of them
+                { assert rows.tail().every { line -> line.tokenize(',')[1].startsWith('SuperCell-') } },
+                { assert summary.n_metacells == 40 && summary.requested_metacells == 40 },
+                { assert summary.unassigned == 0 && !summary.approx },
+                { assert summary.k == 5 && summary.steps == 4 },
+                { assert summary.runtime_s > 0 && summary.peak_rss_mb > 0 },
+                { assert summary.versions['igraph'] }
+            )
+        }
+    }
+
+    test("the approximation on a sample of the cells") {
+        config "./approx.config"
+        when {
+            process {
+                """
+                input[0] = record(id: 'S1.gex.pca', adata: file("${projectDir}/tests/data/rna.embeddings.h5ad", checkIfExists: true),
+                                  embedding: null, embedding_key: 'obsm/X_pca', output_prefix: 'approx', meta: null)
+                """
+            }
+        }
+        then {
+            def out = process.out[0][0]
+            def summary = new groovy.json.JsonSlurper().parse(file(out.summary))
+            assertAll(
+                { assert process.success },
+                { assert file(out.membership).name == 'approx.membership.csv' },
+                { assert file(out.membership).readLines().size() == 401 },
+                { assert summary.approx && summary.sampled_cells == 200 },
+                { assert summary.n_metacells == 40 && summary.n_dims == 10 }
+            )
+        }
+    }
+
+    test("stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = record(id: 'S1.gex.pca', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
+                                  embedding: null, embedding_key: null, output_prefix: null, meta: null)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert file(process.out[0][0].membership).name == 'S1.gex.pca.membership.csv'
+            assert file(process.out[0][0].summary).name == 'S1.gex.pca.supercell.json'
+        }
+    }
+}
