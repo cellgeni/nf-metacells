@@ -25,6 +25,7 @@ multithreaded BLAS in the PCA into other partitions, so the partition must not d
 """
 
 import argparse
+import itertools
 import json
 import math
 import resource
@@ -137,16 +138,29 @@ def epicarousel(counts: sp.csr_matrix, groups: pd.Series | None, gamma: float, c
     settings = {"gamma": gamma, "steps": steps, "min_cells_fraction": min_cells_fraction, "n_comps": n_comps,
                 "n_neighbors": n_neighbors}
     jobs = max(1, min(jobs, len(chunks)))
-    tasks = [(counts[cells], settings) for cells in chunks]
+    # Each chunk's counts are sliced only when it is processed, so no more than `jobs` copies exist at once
+    results: list[dict] = [{}] * len(chunks)
     if jobs == 1:
-        results = [_run(task) for task in tasks]
+        for index, cells in enumerate(chunks):
+            results[index] = _run((counts[cells], settings))
     else:
         import multiprocessing
-        from concurrent.futures import ProcessPoolExecutor
+        from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 
+        queue = iter(enumerate(chunks))
         # spawn: no fork of a process whose BLAS and numba threads are running
         with ProcessPoolExecutor(max_workers=jobs, mp_context=multiprocessing.get_context("spawn")) as pool:
-            results = list(pool.map(_run, tasks))
+            def submit(count: int) -> None:
+                for index, cells in itertools.islice(queue, count):
+                    pending[pool.submit(_run, (counts[cells], settings))] = index
+
+            pending: dict = {}
+            submit(jobs)
+            while pending:
+                done, _ = wait(pending, return_when=FIRST_COMPLETED)
+                for future in done:
+                    results[pending.pop(future)] = future.result()
+                submit(len(done))
 
     membership = np.full(n, -1, dtype=np.int64)
     offset = 0

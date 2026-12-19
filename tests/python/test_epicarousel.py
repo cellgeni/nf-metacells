@@ -87,9 +87,11 @@ def test_constrain_by_groups_and_missing_labels():
 
 
 def test_jobs_do_not_change_the_partition():
-    one = run(counts(), chunk_size=150)["membership"]
-    three = run(counts(), chunk_size=150, jobs=3)["membership"]
-    assert np.array_equal(one, three)
+    # five chunks, two at a time: finished workers are refilled, results kept in chunk order
+    one = run(counts(), chunk_size=80)
+    two = run(counts(), chunk_size=80, jobs=2)
+    assert len(two["chunks"]) == 5
+    assert np.array_equal(one["membership"], two["membership"]) and one["chunks"] == two["chunks"]
 
 
 def test_shuffle_is_seeded():
