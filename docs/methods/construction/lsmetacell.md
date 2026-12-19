@@ -55,7 +55,9 @@ $$w_{ij} = \max(r_{ij}, 0)$$. Starting with every cell of $$G$$ unassigned, the 
 3. **Next seed,** until every cell of $$G$$ is in a metacell.
 
 Seeding from the smallest libraries lets shallow cells gather into full metacells first; deeper cells, left for
-later, need fewer companions. A cell whose library alone reaches $$\mu_L$$ is a metacell of its own.
+later, need fewer companions. A cell whose library alone reaches $$\mu_L$$ is a metacell of its own. The last
+metacell of a group takes the cells left over and usually falls short of the target, as does a group whose cells
+hold less than one target in all: these few metacells, one or so per group, set most of the spread of library sizes.
 
 - **Within labels,** like [hierarchical metacells](hmetacells.md): the method assumes a transcriptionally
   homogeneous group, so it needs `--constrain_by`. The paper recommends building within each donor as well.
@@ -86,7 +88,10 @@ has no licence file. Where they differ:
   would take the total farther from $$\mu_L$$; the module draws among the cells that would be kept, which gives the
   same distribution and stops where the paper says to, once no suitable cell remains. The R package instead adds
   the drawn cell whatever its library and stops at the first that crosses $$\mu_L$$, dropping it if it overshoots
-  more than the total fell short, so its metacells' libraries spread more widely around the target.
+  more than the total fell short, so more of its metacells stop short of the target. On PBMC10K's labels at 20
+  cells per metacell, a quarter of the R package's metacells hold less than 0.98 of the target, against 1.00 for
+  the module's; the module makes 561 metacells and the R package 568, of the same numbers of cells. At 75 cells per
+  metacell both make 157, and the quartiles of their library sizes agree to 1%.
 - **The similarity.** The R package correlates $$\log_2(x + 10^{-5})$$ over every gene, so zeros dominate the
   correlations of sparse cells; the module correlates the log-normalised expression of the group's highly variable
   genes, as the paper's preprocessing does.

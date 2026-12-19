@@ -64,7 +64,10 @@ within the group).
   and rejects one that would take the total farther from $\mu_L$. Drawing among the cells that would be kept gives
   the same distribution, and the metacell stops where the paper's does: once no suitable candidate remains. (The
   authors' R package instead stops a metacell at the first candidate that crosses $\mu_L$, dropping it if it
-  overshoots more than the total fell short; its metacells' libraries spread more widely.)
+  overshoots more than the total fell short, so more of its metacells stop short of the target; the metacells hold
+  the same numbers of cells.)
+- **The last metacell of a group takes the cells left over** and usually falls short of the target, as does a group
+  whose cells hold less than one target in all. These few metacells set most of `library_to_target`'s spread.
 - **A cell whose library alone reaches the target is a metacell of its own**, as are the last cells of a group when
   none of the cells left would bring them closer. They are counted in `singletons` and kept: the paper assigns every
   cell. (The R package also drops cells of a library above 1.5 times a metacell's, which at the default size are
