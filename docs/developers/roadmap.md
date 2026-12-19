@@ -17,7 +17,7 @@ What exists and what comes next. Each phase that adds a method or a step deliver
 | 3 | Containers, GPU plumbing, shared I/O helper | done: CPU images from Seqera Containers (Wave), CUDA images on quay.io |
 | 4 | Representation modules (CPU + GPU) | done; moved to nf-sc-embedding in phase 6 |
 | 5 | SEACells/hmetacells 2.0, aggregate, evaluate, assemble | done: both methods read the embedding, `scanpy/aggregate` sums each membership, `metacells/evaluate` scores it in its space |
-| 6 | Embeddings from nf-sc-embedding (submodule), scio 2.0, `metacells/assemble`, figures, this site; first tagged calendar release | done on `dev`; the release waits for nf-sc-embedding's |
+| 6 | Embeddings from nf-sc-embedding (submodule), scio 2.0, `metacells/assemble`, figures, this site; first tagged calendar release | done on `dev`, on nf-sc-embedding 0.1.1; the first calendar release is next |
 | 7 | Registry publishing of the six modules | – |
 | 8 | New methods: k-means, MetaQ, SuperCell, MC2, mcRigor, EpiCarousel, LSMetacell ([planned pages](../methods/construction/index.md)) | – |
 | – | Nextflow 27: nf-sc-embedding as a registry pipeline module instead of a submodule; the farm test setup, shared with nf-sc-embedding | – |
