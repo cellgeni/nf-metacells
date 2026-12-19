@@ -18,6 +18,6 @@ What exists and what comes next. Each phase that adds a method or a step deliver
 | 4 | Representation modules (CPU + GPU) | done; moved to nf-sc-embedding in phase 6 |
 | 5 | SEACells/hmetacells 2.0, aggregate, evaluate, assemble | done: both methods read the embedding, `scanpy/aggregate` sums each membership, `metacells/evaluate` scores it in its space |
 | 6 | Embeddings from nf-sc-embedding (submodule), scio 2.0, `metacells/assemble`, figures, this site; first tagged calendar release | done: released as 26-353, on nf-sc-embedding 0.1.1 |
-| 7 | Registry publishing of the six modules | – |
+| 7 | Registry publishing of the six modules | done: all six at 0.1.0 (2026-12-19); versions at 0.x from here on |
 | 8 | New methods: k-means, MetaQ, SuperCell, MC2, mcRigor, EpiCarousel, LSMetacell ([planned pages](../methods/construction/index.md)) | – |
 | – | Nextflow 27: nf-sc-embedding as a registry pipeline module instead of a submodule; the farm test setup, shared with nf-sc-embedding | – |
