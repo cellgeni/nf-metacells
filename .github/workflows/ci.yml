@@ -53,7 +53,7 @@ jobs:
   python-igraph:
     name: python tests (igraph)
     runs-on: ubuntu-latest
-    container: community.wave.seqera.io/library/python_python-igraph_anndata_pandas_pruned:a71d574c6420826e
+    container: community.wave.seqera.io/library/python_python-igraph_scanpy_anndata_pruned:f3ed81f62305813f
     steps:
       - uses: actions/checkout@v7
       - name: Install pytest in the igraph image

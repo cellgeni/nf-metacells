@@ -11,7 +11,7 @@ nextflow.enable.types = true
  */
 process SUPERCELL {
     tag id
-    container 'community.wave.seqera.io/library/python_python-igraph_anndata_pandas_pruned:a71d574c6420826e'
+    container 'community.wave.seqera.io/library/python_python-igraph_scanpy_anndata_pruned:f3ed81f62305813f'
 
     input:
     record(id: String, adata: Path, embedding: Path?, embedding_key: String?, output_prefix: String?, meta: Record?)
