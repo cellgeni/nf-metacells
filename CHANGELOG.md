@@ -28,7 +28,7 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
   - the slim object of embeddings, the embeddings, kNN graphs and UMAPs as numpy files and nf-sc-embedding's
     figures are published as nf-sc-embedding publishes them;
   - index files are in `index/`, with `runs.csv` and `pipeline_info/software_versions.yml`.
-- **Parameters** (README has the table): `--membership_assay rna|atac` is `--membership_modality gex|atac|all`,
+- **Parameters** ([Migrating](docs/reference/migrating.md) has the table): `--membership_assay rna|atac` is `--membership_modality gex|atac|all`,
   `--rna_counts_key` is `--gex_counts_key`, `--eval_labels` is `--label_key` (default `celltype`; a dataset
   without the column is evaluated without purity), `--aggregate_assays` is `--aggregate_modalities` (which adds
   `none`) and `--gpuqueue` is `--gpu_queue`. Removed: `--cell_metadata` (the samplesheet's `metadata` column),
@@ -42,11 +42,22 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
   module of that name); `cellgeni/hmetacells` 2.1.0 and `cellgeni/scanpy/aggregate` 1.2.0 take an optional `meta`,
   which the configuration reads the engine from. The shared I/O helper `scio.py` 2.0.0 drops raw step folders and
   reads a slim object (cells, no features) beside a full one.
+- **Hierarchical metacells default to the Paris hierarchy** (`--hmetacells_method paris`; `cellgeni/hmetacells`
+  2.1.0 `--method paris`). scikit-network's `LouvainHierarchy`, the old default, returns each Louvain community as a
+  chain that joins one cell at a time in no particular order, so the balanced cut kept one run of up to
+  `--hmetacells_n_max` cells of each large community and broke the rest into fragments: on PBMC10K with
+  `--hmetacells_n_max 100`, a median of 4 cells per metacell. Paris merges by similarity and gives about 60.
+  `louvain` stays available, to reproduce earlier results.
 - **CI** lints the pipeline and runs the Python tests; module nf-tests and the test profiles (`test`, `test_atac`,
   `test_multiome`, `test_10x`, `test_embeddings`) run on the farm by hand until a farm test setup.
 
 ### Added
 
+- **Docs:** a documentation site in `docs/` (Jekyll, just-the-docs; GitHub Pages from `main:/docs`): quickstart,
+  getting started, how it works, guides, a Methods section with a page per construction method (planned ones
+  marked), the evaluation metrics, the aggregation and the plot placements, each with formulas and PBMC10K figures
+  (`docs/_scripts/pbmc10k/`), the reference, troubleshooting and developer pages. `docs/architecture.md` moved to
+  `docs/developers/architecture.md`; the README is now an overview, and `CITATIONS.md` lists the tools to cite.
 - `cellgeni/metacells/plot` 1.0.0 draws metacells on a UMAP of the cells: one figure per method, and one with the
   methods side by side, each metacell sized by its cell count and coloured by its cells' majority label. The pipeline
   runs it per embedding the methods ran on, on nf-sc-embedding's UMAP of it, into `<dir>/plots/`; `--plot false`
@@ -97,8 +108,8 @@ onwards; modules under `modules/cellgeni/` use semver and have their own version
 
 ## [26-336] - 2026-12-02
 
-Redesign into per-step CPU/GPU modules — see [docs/architecture.md](docs/architecture.md). The README has a table of
-the renamed parameters.
+Redesign into per-step CPU/GPU modules — see [docs/developers/architecture.md](docs/developers/architecture.md). [Migrating](docs/reference/migrating.md) has
+a table of the renamed parameters.
 
 ### Added
 

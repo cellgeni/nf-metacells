@@ -3,7 +3,8 @@
 Nextflow pipeline that builds metacells (SEACells, hierarchical; more methods planned) on the embeddings
 [nf-sc-embedding](https://github.com/cellgeni/nf-sc-embedding) computes from scRNA-seq and scATAC-seq AnnData. It
 includes nf-sc-embedding as a git submodule, `pipelines/nf-sc-embedding`, until Nextflow 27 makes it a registry
-pipeline module. The contracts and the roadmap are in [docs/architecture.md](docs/architecture.md). Tag `0.1.0` is the
+pipeline module. The contracts are in [docs/developers/architecture.md](docs/developers/architecture.md), the roadmap in
+[docs/developers/roadmap.md](docs/developers/roadmap.md). Tag `0.1.0` is the
 last release of the legacy pipeline and the regression baseline.
 
 ## Environment (Sanger farm)
@@ -47,6 +48,11 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
   `tests/python/test_seacells_fit.py` in the SEACells CPU one (pytest is not in the images: `pip install --target`
   it into `.dev/` and add that to `PYTHONPATH`; run on a compute node).
 - GPU images: `tests/gpu/run_smoke.sh` (one LSF job per GPU model); building and tagging rules in `docker/README.md`.
+- Docs site: `docs/` (Jekyll, just-the-docs; GitHub Pages from `main:/docs`, so it goes live at a release). Build it
+  with `.dev/jekyll/build.sh` on a compute node (Ruby container; copied from nf-sc-embedding's `.dev/jekyll/`, not
+  committed) and check it with `python3 .dev/jekyll/check_site.py .dev/jekyll/site docs` (pages, links, anchors,
+  formulas, includes). `docs/_scripts/pbmc10k/run.sh` reruns PBMC10K and rewrites `docs/assets/pbmc10k/` and
+  `docs/_data/pbmc10k.json`; the pages' prose about the figures is written by hand, so reread it after a rerun.
 
 ## Conventions
 
@@ -89,6 +95,10 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
 - From the submodule's `workflows/types.nf`, include only `Row`, `EmbeddingInput`, `DatasetRow`, `EmbeddingRow` and
   `Master`: its `Plots` and `Assembled` clash with ours, and included types cannot be aliased.
 - meta.yml input/output names must be identifiers; the module/v1 schema rejects glob names like `'*.csv'`.
+- Every new method, or user-visible step, gets its page in `docs/methods/` in the layout of the others (At a
+  glance, How it works, In the pipeline, On PBMC10K, References, every reference checked against its DOI), its row in
+  `docs/methods/index.md` and the README's table, and a rerun of PBMC10K. A planned method's page opens with
+  `{: .planned }`. New parameters go into `docs/reference/parameters.md` too.
 
 ## Known gotchas
 
@@ -122,6 +132,9 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
   rows in the property order of the schema, with empty cells as `[]`; `help` is a `String?` param so that
   `--help <param>` works.
 - `nextflow module spec` regenerates glob output names that `nextflow module validate` then rejects.
+- scikit-network's `LouvainHierarchy` joins each Louvain community's cells in a chain, which `cut_balanced` breaks
+  into fragments (a median of 4 cells under a bound of 100 on PBMC10K): hmetacells defaults to Paris, and `louvain`
+  stays only to reproduce the legacy pipeline.
 - SEACells: pin commit a1173c8 (unified GPU model, `use_unified=True`); `use_sparse` is CPU-only; its `gpu` extra
   pins CUDA 13 packages, so images install the cu12 RAPIDS stack instead. It imports IPython without declaring it.
   Non-convergence raises `RuntimeWarning` after the labels are set; randomness comes from the global `np.random`.
@@ -138,7 +151,7 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
     initialisation, not training, which has no bar.
   - An iteration costs cells × metacells², about n³ at a fixed metacell size. CPU times vary up to 4× with node
     load. The fit is float64, in which the L40S (tiger22-inference) is weak, so large fits want A100/H100
-    (`--gpu_queue gpu`); timings in `docs/architecture.md`. `--engine auto` routes on `DatasetRow.n_obs`
+    (`--gpu_queue gpu`); timings in `docs/developers/architecture.md`. `--engine auto` routes on `DatasetRow.n_obs`
     (`seacellsEngine` in `workflows/metacells.nf`).
 - cuSPARSE/cupyx use int32 indices: matrices with ≥ 2^31 non-zeros silently truncate on GPU — check before
   moving data to the device.

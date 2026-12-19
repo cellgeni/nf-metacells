@@ -2,7 +2,7 @@
 """Hierarchical metacells built within groups: `<prefix>.membership.csv` (barcode,metacell).
 
 For each group of --constrain-by, a kNN graph of the embedding (scanpy on CPU, rapids-singlecell with --gpu, which
-searches exactly) is cut by a scikit-network hierarchy (Louvain or Paris) into balanced clusters of at most
+searches exactly) is cut by a scikit-network hierarchy (Paris, or Louvain) into balanced clusters of at most
 --n-max cells. A group with fewer than --n-max cells becomes one metacell. The cut is balanced, so clusters below
 --n-min are a property of that group's graph rather than something to merge away: they are counted in
 `<prefix>.hmetacells.json`, not changed. Cells whose group is missing are left unassigned (an empty metacell).
@@ -58,7 +58,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--constrain-by", required=True, help="obs column whose groups metacells are built within")
     parser.add_argument("--n-min", type=int, required=True, help="metacell size to report below, not to enforce")
     parser.add_argument("--n-max", type=int, required=True, help="largest metacell the cut may leave")
-    parser.add_argument("--method", default="louvain", choices=["louvain", "paris"], help="sknetwork hierarchy")
+    parser.add_argument("--method", default="paris", choices=["paris", "louvain"],
+                        help="sknetwork hierarchy; louvain joins each community's cells in a chain, which the cut fragments")
     parser.add_argument("--n-neighbors", type=int, default=15)
     parser.add_argument("--n-dims", type=int, help="use the first n columns of the embedding (default: all)")
     parser.add_argument("--gpu", action="store_true", help="build the kNN graphs on the GPU")

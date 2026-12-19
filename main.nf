@@ -3,7 +3,7 @@ nextflow.enable.types = true
 /*
  * nf-metacells: metacells (SEACells, hierarchical) from scRNA-seq, scATAC-seq and multiome AnnData, built on the
  * embeddings of nf-sc-embedding, which it includes as a workflow (pipelines/nf-sc-embedding, a git submodule).
- * Design, contracts and roadmap: docs/architecture.md
+ * Design, contracts and roadmap: docs/developers/architecture.md and roadmap.md
  *
  *   STEP 1   SC_EMBEDDING   nf-sc-embedding: the datasets of the samplesheet and their embeddings (--input with
  *                           --runs, default assets/runs.yml), or the embeddings of --embeddings; each one's kNN graph
@@ -79,7 +79,7 @@ params {
     // Hierarchical metacells
     hmetacells_n_min: Integer?
     hmetacells_n_max: Integer?
-    hmetacells_method: String = 'louvain'
+    hmetacells_method: String = 'paris'
     hmetacells_n_neighbors: Integer = 15
 
     // --help, --help <param>, --helpFull

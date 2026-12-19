@@ -1,0 +1,2 @@
+id,gex,atac,metadata
+pbmc10k,/lustre/scratch127/cellgen/cellgeni/tickets/tic-4307/data/pbmc10k/filtered_feature_bc_matrix.h5,/lustre/scratch127/cellgen/cellgeni/tickets/tic-4307/data/pbmc10k/filtered_feature_bc_matrix.h5,/lustre/scratch127/cellgen/cellgeni/tickets/tic-4307/data/celltypist_immune_all_low_adata.csv

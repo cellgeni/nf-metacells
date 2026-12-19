@@ -1,0 +1,8 @@
+{%- comment -%} A whole number with thousands separators: {% include num.html n=10849 %} gives 10,849. Includes share
+the page's variables, so the names here are prefixed. {%- endcomment -%}
+{%- assign num_n = include.n | round | plus: 0 -%}
+{%- if num_n >= 1000000 -%}
+{%- assign num_hi = num_n | divided_by: 1000000 -%}{%- assign num_mid = num_n | divided_by: 1000 | modulo: 1000 | plus: 1000 | append: "" | slice: 1, 3 -%}{%- assign num_lo = num_n | modulo: 1000 | plus: 1000 | append: "" | slice: 1, 3 -%}{{ num_hi }},{{ num_mid }},{{ num_lo }}
+{%- elsif num_n >= 1000 -%}
+{%- assign num_hi = num_n | divided_by: 1000 -%}{%- assign num_lo = num_n | modulo: 1000 | plus: 1000 | append: "" | slice: 1, 3 -%}{{ num_hi }},{{ num_lo }}
+{%- else -%}{{ num_n }}{%- endif -%}
