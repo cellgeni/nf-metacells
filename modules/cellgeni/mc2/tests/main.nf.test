@@ -1,0 +1,102 @@
+nextflow_process {
+
+    name "Test Process MC2"
+    script "../main.nf"
+    process "MC2"
+
+    tag "modules"
+    tag "mc2"
+
+    test("metacells from the counts in X") {
+        config "./mc2.config"
+        when {
+            process {
+                """
+                input[0] = record(id: 'S1.gex.counts', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
+                                  counts_key: null, output_prefix: null, meta: record(n_obs: 400))
+                """
+            }
+        }
+        then {
+            def out = process.out[0][0]
+            def rows = file(out.membership).readLines()
+            def summary = new groovy.json.JsonSlurper().parse(file(out.summary))
+            def labels = rows.tail().collect { line -> line.tokenize(',')[1] ?: '' }
+            assertAll(
+                { assert process.success },
+                { assert file(out.membership).name == 'S1.gex.counts.membership.csv' },
+                { assert file(out.summary).name == 'S1.gex.counts.mc2.json' },
+                { assert out.meta.n_obs == 400 },
+                { assert rows[0] == 'barcode,metacell' },
+                { assert rows.size() == 401 },
+                // the one cell below 50 UMIs is excluded; it and MC2's outliers are unassigned (an empty metacell)
+                { assert summary.excluded_cells == 1 },
+                { assert labels.count('') == summary.unassigned },
+                { assert summary.unassigned == summary.excluded_cells + summary.outliers },
+                { assert summary.outliers < 20 },
+                { assert labels.findAll { it }.toSet().size() == summary.n_metacells },
+                { assert summary.n_metacells >= 10 && summary.n_metacells <= 40 },
+                // MC2 splits a metacell above twice the target (20 cells or 4,000 UMIs, about 22 cells here)
+                { assert summary.sizes.max <= 40 },
+                { assert summary.parameters.metacell_size == 20 && summary.parameters.target_umis == 4000 },
+                { assert summary.seed == 0 && summary.random_seed == 1 },
+                { assert summary.versions.metacells == '0.9.5' }
+            )
+        }
+    }
+
+    test("the same counts from a layer give the same metacells") {
+        config "./mc2.config"
+        when {
+            process {
+                """
+                input[0] = record(id: 'S1.gex.counts', adata: file("${projectDir}/tests/data/rna_layercounts.h5ad", checkIfExists: true),
+                                  counts_key: 'layers/counts', output_prefix: 'S1.layer', meta: null)
+                """
+            }
+        }
+        then {
+            def out = process.out[0][0]
+            def summary = new groovy.json.JsonSlurper().parse(file(out.summary))
+            assertAll(
+                { assert process.success },
+                { assert file(out.membership).name == 'S1.layer.membership.csv' },
+                { assert summary.parameters.counts_key == 'layers/counts' },
+                { assert summary.excluded_cells == 1 },
+                { assert summary.n_metacells >= 10 && summary.n_metacells <= 40 }
+            )
+        }
+    }
+
+    test("log-normalised values are refused") {
+        config "./mc2.config"
+        when {
+            process {
+                """
+                input[0] = record(id: 'S1.gex.counts', adata: file("${projectDir}/tests/data/rna_layercounts.h5ad", checkIfExists: true),
+                                  counts_key: null, output_prefix: null, meta: null)
+                """
+            }
+        }
+        then {
+            assert process.failed
+        }
+    }
+
+    test("stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = record(id: 'S1.gex.counts', adata: file("${projectDir}/tests/data/rna.h5ad", checkIfExists: true),
+                                  counts_key: null, output_prefix: null, meta: null)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert file(process.out[0][0].membership).name == 'S1.gex.counts.membership.csv'
+            assert file(process.out[0][0].summary).name == 'S1.gex.counts.mc2.json'
+        }
+    }
+}
