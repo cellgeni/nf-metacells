@@ -84,12 +84,33 @@ The same SEACells and hierarchical metacells of the gex PCA, placed three ways:
 
 {% include pbmc10k.md run="pca" methods="seacells,hmetacells" compare=true placement="transform" %}
 
+{% assign umap = site.data.pbmc10k.runs.pca.placement %}
 The three placements differ at the edges. The 28 HSC/MPP cells form a small island between the T cells and the
 monocytes, and two of them lie far from it: `mean` puts their metacell off the island, `knn` and `transform` on
 it. Across all metacells, the share whose dot lies closer to one of its own cells than to any other
-cell rises from 50% (`mean`) to 59% (`knn`) for SEACells, and from 24% to 39% for hierarchical metacells; `transform`
-matches `knn` within a few points. The rest sit among cells of neighbouring metacells of the same type, which is
-expected where many metacells share one dense region.
+cell rises from {{ umap.seacells.mean.on_own | times: 100 | round }}% (`mean`) to
+{{ umap.seacells.knn.on_own | times: 100 | round }}% (`knn`) for SEACells, and from
+{{ umap.hmetacells.mean.on_own | times: 100 | round }}% to {{ umap.hmetacells.knn.on_own | times: 100 | round }}% for
+hierarchical metacells; `transform` matches `knn` within a few points. The rest sit among cells of neighbouring
+metacells of the same type, which is expected where many metacells share one dense region.
+
+### On a t-SNE
+
+The same metacells on the t-SNE that the figure task computes from the gex PCA, placed by `mean` and by `knn`:
+
+{% include pbmc10k.md run="pca" methods="seacells,hmetacells" compare=true layout="tsne" placement="mean" %}
+
+{% include pbmc10k.md run="pca" methods="seacells,hmetacells" compare=true layout="tsne" placement="knn" %}
+
+{% assign tsne = site.data.pbmc10k.runs.pca.tsne.placement %}
+{% assign took = site.data.pbmc10k.runs.pca.plot_runtime_s %}
+The t-SNE draws the types as separate islands with empty space between them, so `mean` does worse where a
+metacell's cells lie on two islands: SEACells' metacells of the HSC/MPP, plasma, naive B and pDC cells, and a
+hierarchical NK metacell, sit in the gaps, while `knn` keeps every dot on its cells. Dense regions are spread out, so
+more dots lie closest to one of their own cells than on the UMAP: {{ tsne.seacells.mean.on_own | times: 100 | round }}%
+(`mean`) and {{ tsne.seacells.knn.on_own | times: 100 | round }}% (`knn`) for SEACells,
+{{ tsne.hmetacells.mean.on_own | times: 100 | round }}% and {{ tsne.hmetacells.knn.on_own | times: 100 | round }}% for
+hierarchical metacells. The t-SNE figure task took {{ took.tsne | round }} s, the UMAP one {{ took.umap | round }} s.
 
 ## References
 
