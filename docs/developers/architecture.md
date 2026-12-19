@@ -1,10 +1,23 @@
-# nf-metacells architecture
+---
+title: Architecture
+parent: Developers
+nav_order: 1
+redirect_from:
+  - /architecture/
+---
 
-Status: phases 0 to 5 of the redesign are implemented (started November 2026). Phase 6, on branch `composition`,
-takes the embeddings from [nf-sc-embedding](https://github.com/cellgeni/nf-sc-embedding), included as a git
-submodule, and leads to the first tagged calendar release (`26-336` was never tagged: `main` is still at `0.1.0`,
-the last legacy release). Publishing the modules to the registry is phase 7, new metacell methods phase 8. This
-page describes the design the code follows and that new code must keep to; the roadmap at the end tracks what exists.
+# Architecture
+{: .no_toc }
+
+Why nf-metacells is built as it is: the layers, how it includes nf-sc-embedding, the modules, the records, the I/O
+contract, CPU and GPU, and the outputs. Code changes keep to it. Phases 0 to 5 of the redesign are implemented
+(started November 2026); phase 6, on branch `composition`, takes the embeddings from
+[nf-sc-embedding](https://github.com/cellgeni/nf-sc-embedding), included as a git submodule, and leads to the first
+tagged calendar release (`main` is still at `0.1.0`, the last legacy release). The [roadmap](roadmap.md) tracks what
+exists and what comes next.
+
+1. TOC
+{:toc}
 
 ## Why the redesign
 
@@ -74,7 +87,7 @@ registry.nextflow.io.
 | Module | Version | CPU | GPU (`task.accelerator`) | Output field |
 |---|---|---|---|---|
 | seacells | 2.1.0 | SEACells' model with a faster Frank-Wolfe step (same result) | the same updates in float64 on CuPy | `membership` |
-| hmetacells | 2.1.0 | per-group kNN + sknetwork hierarchy | per-group kNN on GPU | `membership` |
+| hmetacells | 2.1.0 | per-group kNN + Paris hierarchy (sknetwork), balanced cut | per-group kNN on GPU | `membership` |
 | scanpy/aggregate | 1.2.0 | indicator matrix × counts (scipy, sparse stays sparse) | `rsc.get.aggregate` (sparse output) | `metacells` |
 | metacells/evaluate | 1.0.0 | QC metrics | – | `metrics` |
 | metacells/plot | 1.0.0 | metacells on the run's UMAP (or one computed from the embedding): at their cells' mean, their centroid's nearest cells' median, or by UMAP transform | – | `plots` |
@@ -171,33 +184,3 @@ The layout follows nf-sc-embedding's `dir`, so a result is also a valid nf-sc-em
 index/  datasets.csv embeddings.csv memberships.csv metrics.csv metacells.csv plots.csv
 runs.csv   pipeline_info/software_versions.yml
 ```
-
-## Adding a metacell method
-
-1. A module `cellgeni/<method>` taking `record(id, adata, embedding?, embedding_key, meta?, …)` and writing
-   `<id>.membership.csv` (`barcode,metacell`; empty metacell = unassigned) plus a JSON summary.
-2. In `workflows/metacells.nf`, a call on `basis` filtered on `methods`, with `meta.engine` resolved like the others,
-   and its outputs mixed into `runs` — the shape SEACELLS and HMETACELLS already follow.
-3. A `<method>_*` parameter group in `nextflow_schema.json` and `params {}`, its engine override, and its `ext.args`
-   built in `conf/modules.config` under its exact process name.
-4. A test run on `tests/data` and a README row. Aggregation, evaluation, plots, assembly and publishing need no
-   change, since they all work from the membership table.
-
-Labels have two roles: `--constrain_by` (build metacells within groups) and `--label_key` (purity and plot colours;
-skipped, with a warning, for a dataset without that column). `--metacell_size` sets a shared target granularity so
-methods can be compared fairly.
-
-## Roadmap
-
-| Phase | Scope | State |
-|---|---|---|
-| 0 | Legacy close-out (seacells 1.1.0, tag 0.1.0), Nextflow 26.10.7, test data, spikes, CI | done |
-| 1 | adata-cli ingestion (`adata/convert`, `adata/attachobs`) | done; moved to nf-sc-embedding in phase 6 |
-| 2 | Typed pipeline skeleton, nf-schema, output block | done |
-| 3 | Containers, GPU plumbing, shared I/O helper | done: CPU images from Seqera Containers (Wave), CUDA images on quay.io |
-| 4 | Representation modules (CPU + GPU) | done; moved to nf-sc-embedding in phase 6 |
-| 5 | SEACells/hmetacells 2.0, aggregate, evaluate, assemble | done: both methods read the embedding, `scanpy/aggregate` sums each membership, `metacells/evaluate` scores it in its space |
-| 6 | Embeddings from nf-sc-embedding (submodule), scio 2.0, `metacells/assemble`, plots; first tagged calendar release | in progress on `composition`; the release waits for nf-sc-embedding's |
-| 7 | Registry publishing of the six modules | – |
-| 8 | New methods: k-means, MetaQ, SuperCell, MC2, mcRigor, EpiCarousel, LSMetacell | – |
-| – | Nextflow 27: nf-sc-embedding as a registry pipeline module instead of a submodule; the farm test setup, shared with nf-sc-embedding | – |

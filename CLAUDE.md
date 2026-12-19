@@ -3,7 +3,8 @@
 Nextflow pipeline that builds metacells (SEACells, hierarchical; more methods planned) on the embeddings
 [nf-sc-embedding](https://github.com/cellgeni/nf-sc-embedding) computes from scRNA-seq and scATAC-seq AnnData. It
 includes nf-sc-embedding as a git submodule, `pipelines/nf-sc-embedding`, until Nextflow 27 makes it a registry
-pipeline module. The contracts and the roadmap are in [docs/architecture.md](docs/architecture.md). Tag `0.1.0` is the
+pipeline module. The contracts are in [docs/developers/architecture.md](docs/developers/architecture.md), the roadmap in
+[docs/developers/roadmap.md](docs/developers/roadmap.md). Tag `0.1.0` is the
 last release of the legacy pipeline and the regression baseline.
 
 ## Environment (Sanger farm)
@@ -141,7 +142,7 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
     initialisation, not training, which has no bar.
   - An iteration costs cells × metacells², about n³ at a fixed metacell size. CPU times vary up to 4× with node
     load. The fit is float64, in which the L40S (tiger22-inference) is weak, so large fits want A100/H100
-    (`--gpu_queue gpu`); timings in `docs/architecture.md`. `--engine auto` routes on `DatasetRow.n_obs`
+    (`--gpu_queue gpu`); timings in `docs/developers/architecture.md`. `--engine auto` routes on `DatasetRow.n_obs`
     (`seacellsEngine` in `workflows/metacells.nf`).
 - cuSPARSE/cupyx use int32 indices: matrices with ≥ 2^31 non-zeros silently truncate on GPU — check before
   moving data to the device.
