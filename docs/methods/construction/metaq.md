@@ -27,7 +27,7 @@ time grows linearly with the cells, and it handles RNA, ATAC and protein counts,
 | CPU | [MetaQ](https://github.com/XLearning-SCU/MetaQ) (commit 9289d5d, its code vendored in the module) on PyTorch 2.6 |
 | GPU | the same training on CUDA: PyTorch 2.6 built for CUDA 12.4 |
 | Output | a membership, every cell in a metacell; MetaQ's own metacells average the counts, the pipeline would sum them |
-| Deterministic | on the CPU, given the seed: MetaQ's own partition. A GPU run gives another partition of similar quality |
+| Deterministic | given the seed, the device and, on the CPU, the number of threads; on the CPU, MetaQ's own partition |
 
 ## How it works
 
@@ -67,7 +67,9 @@ Let $$x_i$$ be cell $$i$$'s counts, $$s_i$$ its total count divided by $$10^4$$,
 - **Cost.** An epoch passes every cell through the network once, so the time grows linearly with the cells; the
   quantisation compares each cell with $$k$$ entries of 32 numbers, which stays small. The GPU holds the model and
   one mini-batch, but this in-memory path keeps the selected features of every cell, as dense matrices, in host memory:
-  about 1.2 GB per 100,000 cells and copy for RNA, 12 GB for ATAC.
+  about 1.2 GB per 100,000 cells and copy for RNA, 12 GB for ATAC. On PBMC10K's RNA (10,849 cells, 145 metacells,
+  300 epochs), training took 37 min on 4 CPU threads and 54 min on 8 (1.7 GB), and 1.6 min on an A100 (2.3 GB of
+  host memory, 0.4 GB on the GPU).
 - **The embedding is MetaQ's own:** like [MC2](mc2.md), it runs on a dataset's counts, not on nf-sc-embedding's
   embeddings.
 - **Paired modalities:** trained on both modalities of the same cells, MetaQ concatenates their embeddings and
@@ -99,15 +101,19 @@ Where the module differs from MetaQ's own code:
 - **Its own driver.** MetaQ's model, training and preprocessing code is vendored unchanged; the module's
   `metaq_membership.py` replaces MetaQ's command line, which fails under anndata 0.13 (it passes `AnnData(dtype=)`,
   since removed), and whose PyPI release pins PyTorch 2.1.1, built for no Python later than 3.11. The driver
-  seeds, preprocesses, batches and trains as the command line does, so a seeded CPU run gives MetaQ's partition.
+  seeds, preprocesses, batches and trains as the command line does, so a seeded CPU run gives MetaQ's partition:
+  on PBMC10K, at 8 threads each, the same 145 metacells (adjusted Rand index 1).
 - **Counts from any element.** The counts are read from `X`, `raw/X` or a layer, rather than only `X`.
 - **Small datasets.** MetaQ drops incomplete mini-batches, so with fewer cells than a batch (512) it trains on
   nothing and fails; the module shrinks the batch to the cells. MetaQ also needs at least two codebook entries.
 - **Membership only.** MetaQ's averaged metacell objects, figures and pairwise compactness and separation are
   skipped: the pipeline sums the counts and scores the metacells itself. Cells keep their barcodes (MetaQ renumbers
   them), and metacells are named `MetaQ-<entry>`.
-- **GPU partitions differ.** On CUDA, PyTorch draws from other random streams and sums in another order, so the
-  GPU's partition differs from the CPU's, and can differ between two GPU runs.
+- **Partitions depend on the device and the threads.** Training is sensitive to the order in which sums are taken.
+  On CUDA, PyTorch also draws from other random streams, so the GPU's partition differs from the CPU's; two runs on
+  one A100 gave the same one, but PyTorch does not promise it. On the CPU, the number of threads changes the order
+  of the sums: on PBMC10K, 4 and 8 threads gave different partitions (adjusted Rand index 0.08). The module uses its
+  task's CPUs, so a rerun reproduces a partition only with the same `cpus`.
 
 ## References
 

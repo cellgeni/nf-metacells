@@ -50,8 +50,11 @@ METAQ(channel.of(record(id: 'S1.gex.counts.metaq', adata: file('S1.gex.h5ad'), c
   `AnnData(dtype=)` call fails under anndata 0.13, and whose PyPI release (MetaQ-sc 1.0.6) pins PyTorch
   2.1.1, which has no Python 3.12 wheels.
 - **Upstream's partition, on the CPU.** The driver seeds, preprocesses, batches and trains as `MetaQ.py` does for one
-  modality with the default random codebook, so a seeded CPU run gives upstream's partition (adjusted Rand index 1).
-  A GPU run draws from CUDA's random streams and gives a different partition of similar quality.
+  modality with the default random codebook, so a seeded CPU run gives upstream's partition (on PBMC10K at 8
+  threads, adjusted Rand index 1).
+- **Partitions depend on the device and the threads.** The thread count (`task.cpus`) changes the order of sums: on
+  PBMC10K, 4 and 8 threads gave different partitions (adjusted Rand index 0.08). A GPU run draws from CUDA's random
+  streams and gives yet another partition; two runs on one A100 gave the same one.
 - **Preprocessing is MetaQ's.** Library-size normalisation and log1p, then for RNA the 3,000 most variable genes when
   there are more than 5,000 (all genes otherwise), for ATAC the 30,000 most variable peaks, then scaling. The model
   sees those features densely: memory grows with cells × features (about 1.2 GB per 100,000 cells for RNA, 12 GB for

@@ -4,7 +4,8 @@ nextflow.enable.types = true
  * MetaQ metacells from a dataset's raw counts: `<prefix>.membership.csv` (barcode,metacell) and `<prefix>.metaq.json`
  * (metacell sizes, training epochs and losses, run time, peak memory, versions). MetaQ (commit 9289d5d, vendored in
  * resources/usr/bin) trains a quantised autoencoder on the counts and assigns each cell to its nearest codebook
- * entry; the driver follows upstream's command line for one modality, so a seeded CPU run gives upstream's partition.
+ * entry; the driver follows upstream's command line for one modality, so a seeded CPU run gives upstream's partition
+ * at the same number of threads (task.cpus; another count gives another partition).
  * When the task has an accelerator, the training runs on CUDA. The element key of the counts comes from the record
  * (default X). ext.args: --data-type RNA|ATAC (default RNA), --metacell-size (cells per metacell, default 75) or
  * --n-metacells, --train-epoch (300), --batch-size (512), --converge-threshold (10), --num-workers (0), --seed (0).

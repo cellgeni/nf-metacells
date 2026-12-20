@@ -7,7 +7,8 @@ counts. Its model, training and preprocessing code is vendored next to this scri
 upstream's command line, MetaQ.py, and follows it step for step for one modality with the default random codebook:
 the same seeding, preprocessing (data_utils.preprocess: library-size normalisation, log1p, 3,000 highly variable
 genes for RNA wider than 5,000 genes or 30,000 peaks for ATAC, scaling), data loaders, optimiser, training loop and
-early stop. So at a seed, on the CPU, it gives upstream's partition. What it does differently:
+early stop. So at a seed, on the CPU with the same number of threads, it gives upstream's partition. What it does
+differently:
 
 - It reads the counts through scio (--counts-key: X, raw/X or layers/<name>) instead of requiring them in X.
 - The number of metacells comes from --metacell-size (cells per metacell, rounded) unless --n-metacells is given,
@@ -19,7 +20,8 @@ early stop. So at a seed, on the CPU, it gives upstream's partition. What it doe
   the original barcodes.
 
 Every cell goes to its nearest codebook entry, so none is unassigned; entries no cell uses are not metacells.
---gpu trains on CUDA; a seed fixes a CPU run, while GPU runs differ from the CPU's (and can differ between runs).
+--gpu trains on CUDA. A seed fixes a run on one device and, on the CPU, one thread count: the order of sums changes
+the partition, and GPU runs differ from the CPU's.
 """
 
 import argparse
