@@ -1,0 +1,98 @@
+$schema: https://raw.githubusercontent.com/nextflow-io/schemas/refs/heads/main/module/v1/schema.json
+name: cellgeni/metaq
+version: 0.1.0
+kind: Process
+description: >
+  MetaQ metacells from raw counts: a membership table (barcode,metacell) and a JSON summary with metacell sizes,
+  training epochs and losses, run time and peak memory. MetaQ (commit 9289d5d, vendored) trains a quantised
+  autoencoder on the RNA or ATAC counts of one modality and assigns each cell to its nearest codebook entry; the
+  training runs on the CPU and, when the task has an accelerator, on CUDA.
+keywords:
+  - metacells
+  - single-cell
+  - metaq
+  - gpu
+  - aggregation
+license: MIT
+authors:
+  - "@claptar"
+maintainers:
+  - "@claptar"
+requires:
+  nextflow: ">=26.10.6"
+tools:
+  - metaq:
+      description: >
+        MetaQ infers metacells by single-cell quantisation: the codebook of a vector-quantised autoencoder trained on
+        the counts. Its model, training and preprocessing code is vendored in resources/usr/bin at commit 9289d5d.
+      homepage: https://github.com/XLearning-SCU/MetaQ
+      documentation: https://github.com/XLearning-SCU/MetaQ#readme
+      doi: 10.1038/s41467-025-56424-6
+      license:
+        - MIT
+  - pytorch:
+      description: Tensors and neural networks with GPU acceleration; trains the MetaQ model.
+      homepage: https://pytorch.org
+      license:
+        - BSD-3-Clause
+  - scanpy:
+      description: Single-cell analysis in Python; MetaQ's normalisation and highly variable features.
+      homepage: https://scanpy.readthedocs.io
+      license:
+        - BSD-3-Clause
+input:
+  - - name: id
+      type: string
+      description: Item id; default output prefix.
+    - name: adata
+      type: file
+      description: AnnData object holding the raw counts, staged under input/; supplies the barcodes.
+      pattern: "*.{h5ad,zarr}"
+    - name: counts_key
+      type: string
+      description: "Optional element key of the raw counts: X, raw/X or layers/<name> (default: X)."
+    - name: output_prefix
+      type: string
+      description: Optional output prefix (default id).
+    - name: meta
+      type: record
+      description: >
+        Optional metadata, passed through unchanged. The script does not read it; a pipeline config can (e.g. the
+        modality for --data-type, or `n_obs` to choose between CPU and GPU).
+output:
+  - - name: id
+      type: string
+      description: Item id.
+    - name: meta
+      type: record
+      description: Metadata passed through from the input.
+    - name: membership
+      type: file
+      description: "`<prefix>.membership.csv`: barcode,metacell, one row per cell in the input's order; none unassigned."
+      pattern: "*.membership.csv"
+    - name: summary
+      type: file
+      description: >
+        `<prefix>.metaq.json`: n_cells, n_metacells, requested_metacells, metacell_size (min/median/max),
+        data_type, counts_key, n_features, epochs, early_stopped, losses, batch_size, gpu, device, seed, runtime_s,
+        peak_rss_mb, peak_gpu_mb and versions.
+      pattern: "*.metaq.json"
+topics:
+  - - name: process
+      type: string
+      description: versions topic, the process name.
+    - name: tool
+      type: string
+      description: versions topic, `MetaQ`.
+    - name: version
+      type: string
+      description: versions topic, the MetaQ commit the module vendors (9289d5d).
+  - - name: process
+      type: string
+      description: versions topic, the process name.
+    - name: tool
+      type: string
+      description: versions topic, `torch`.
+    - name: version
+      type: string
+      description: versions topic, the PyTorch version.

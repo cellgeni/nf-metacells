@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # GPU checks on the Sanger farm: one LSF job per GPU model runs, with Singularity and --nv,
 #   smoke_rapids.py and smoke_seacells.py   the GPU images work on the farm driver
+#   smoke_metaq.py                          the metaq image trains MetaQ on the GPU, as on the CPU
 #   parity_methods.py                       the method step scripts' GPU paths match their CPU paths
 #   parity_aggregate.py                     scanpy/aggregate's GPU path matches its CPU path
 # Run after changing a GPU image or a step script's GPU path. Each check prints one SMOKE_REPORT JSON line.
@@ -24,12 +25,14 @@ sif() {
 }
 rapids=$(sif quay.io/cellgeni/rapids-singlecell:0.18.1)
 seacells=$(sif quay.io/cellgeni/seacells:a1173c8-gpu)
+metaq=$(sif quay.io/cellgeni/metaq:9289d5d-gpu)
 # Wave images set no environment: keep ~/.local out and the numba and matplotlib caches writable
 run="singularity exec --nv -B /lustre,/nfs --env PYTHONPATH=$PWD/shared/python,PYTHONNOUSERSITE=1"
 run+=" --env NUMBA_CACHE_DIR=/tmp/numba,MPLCONFIGDIR=/tmp/matplotlib"
 checks=(
     "$run $rapids python tests/gpu/smoke_rapids.py"
     "$run $seacells python tests/gpu/smoke_seacells.py"
+    "$run $metaq python tests/gpu/smoke_metaq.py"
     "$run $seacells python tests/gpu/parity_methods.py seacells"
     "$run $rapids python tests/gpu/parity_methods.py hmetacells"
     "$run $rapids python tests/gpu/parity_aggregate.py"

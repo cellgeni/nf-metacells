@@ -58,7 +58,7 @@ SUPERCELL(channel.of(record(id: 'S1.gex.pca', adata: file('S1.gex.embeddings.h5a
   the R package's sample.
 - **CPU only.** Walktrap has no GPU implementation; the kNN search uses `OMP_NUM_THREADS` threads, walktrap one.
 
-Container: `community.wave.seqera.io/library/python_python-igraph_anndata_pandas_pruned:a71d574c6420826e`
+Container: `community.wave.seqera.io/library/python_python-igraph_scanpy_anndata_pruned:f3ed81f62305813f`
 ([`docker/igraph`](https://github.com/cellgeni/nf-metacells/blob/main/docker/igraph/environment.yml)). Versions
 are emitted on the `versions` topic.
 

@@ -1,0 +1,16 @@
+# CPU image of the metaq module (MetaQ's model and training code are vendored in the module), built by Seqera
+# Containers (Wave): see docker/README.md. conda-forge only: Wave builds pip packages only for authenticated users.
+# PyTorch matches docker/metaq (2.6.0, the last release with CUDA 12.4 wheels). conda-forge has no scanpy 1.12.6 for
+# Python 3.12; its fixes to highly_variable_genes do not touch the seurat flavour MetaQ uses.
+channels:
+  - conda-forge
+dependencies:
+  - conda-forge::python=3.12
+  - conda-forge::pytorch=2.6.0=cpu_mkl*
+  - conda-forge::einops=0.8.1
+  - conda-forge::scanpy=1.12.5
+  - conda-forge::anndata=0.13.4
+  # anndata >= 0.12 with pandas 3 writes string indices other readers cannot open (CLAUDE.md)
+  - conda-forge::pandas=2.3.3
+  - conda-forge::h5py=3.16.0
+  - conda-forge::zarr=3.4.2

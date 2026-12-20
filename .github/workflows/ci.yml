@@ -53,13 +53,13 @@ jobs:
   python-igraph:
     name: python tests (igraph)
     runs-on: ubuntu-latest
-    container: community.wave.seqera.io/library/python_python-igraph_anndata_pandas_pruned:a71d574c6420826e
+    container: community.wave.seqera.io/library/python_python-igraph_scanpy_anndata_pruned:f3ed81f62305813f
     steps:
       - uses: actions/checkout@v7
       - name: Install pytest in the igraph image
         run: pip install --no-cache-dir pytest==9.2.0
-      - name: Test the walktrap methods (SuperCell against R SuperCell's partitions)
-        run: python -m pytest tests/python/test_supercell.py -q
+      - name: Test the walktrap methods (SuperCell against R SuperCell, EpiCarousel against its own code)
+        run: python -m pytest tests/python/test_supercell.py tests/python/test_epicarousel.py -q
 
   python-seacells:
     name: python tests (SEACells)
@@ -75,6 +75,20 @@ jobs:
           NUMBA_CACHE_DIR: /tmp/numba
           MPLCONFIGDIR: /tmp/matplotlib
         run: python -m pytest tests/python/test_seacells_fit.py -q
+
+  python-metaq:
+    name: python tests (MetaQ)
+    runs-on: ubuntu-latest
+    container: community.wave.seqera.io/library/python_pytorch_einops_scanpy_pruned:6e339df6fb0b923f
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install pytest in the metaq image
+        run: pip install --no-cache-dir pytest==9.2.0
+      - name: Test the MetaQ driver and the vendored MetaQ code
+        env:
+          NUMBA_CACHE_DIR: /tmp/numba
+          MPLCONFIGDIR: /tmp/matplotlib
+        run: python -m pytest tests/python/test_metaq.py -q
 
   python-mc2:
     name: python tests (MC2)
