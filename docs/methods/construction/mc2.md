@@ -86,8 +86,9 @@ MC2 would run once per dataset, on its counts object, under the run name `counts
 and drawn in the dataset's reference embedding. Where the module differs from the vignette:
 
 - **Default gene lists.** The vignette's lateral and noisy genes come from its bone-marrow data, found by iterating.
-  The module's default lateral genes are the cell cycle (97 genes of Tirosh et al. 2016, with the current symbols of
-  three renamed ones) and the ribosomal pattern, and it marks no noisy genes. Its options take a file of either.
+  The module's default lateral genes are the cell cycle (97 genes of Tirosh et al. 2016, three of them under both
+  their old and current symbols) and the ribosomal pattern, and it marks no noisy genes. Its options take a file of
+  either.
 - **Gene symbols.** The lists match `var/gene_symbols` when the counts have that column (nf-sc-embedding writes it
   for 10x input, whose var names are Ensembl ids), and the var names otherwise.
 - **Seed 0 is reproducible.** MC2 reads `random_seed` 0 as "not reproducible" and then sums its correlations in

@@ -64,10 +64,11 @@ cells. Lower `--min-cell-umis` for shallow or already filtered data (the module'
 ## Behaviour worth knowing
 
 - **Lateral genes are mandatory in MC2** and dataset-specific. The built-in list is the 97 cell-cycle genes of
-  Tirosh et al. 2016 (with the current symbols of three renamed ones) and ribosomal and mitochondrial genes by
-  pattern. Mitochondrial genes are excluded by default, so their lateral pattern only applies when
-  `--excluded-genes` keeps them. The lists match gene symbols: with Ensembl ids as var names and no `gene_symbols`
-  column, give `--gene-names <column>`; the script warns when no lateral gene matched.
+  Tirosh et al. 2016, three of them under both their old and current symbols (100 names), and ribosomal and
+  mitochondrial genes by pattern. Mitochondrial genes are excluded by default, so their lateral pattern only applies
+  when `--excluded-genes` keeps them. The lists match gene symbols: with Ensembl ids as var names and no
+  `gene_symbols` column, give `--gene-names <column>`; the script warns when no lateral gene matched. A name that
+  appears twice (made unique as `X-1`) is matched in every copy.
 - **Two size targets.** MC2 aims for metacells of `--metacell-size` cells and `--target-umis` UMIs: it splits a
   candidate that reaches twice either target, and dissolves one at or below half of both (or under 12 cells) into
   its neighbours. At 10x depths the UMI target usually binds first.

@@ -36,7 +36,7 @@ nextflow_process {
                 { assert summary.outliers < 20 },
                 { assert labels.findAll { it }.toSet().size() == summary.n_metacells },
                 { assert summary.n_metacells >= 10 && summary.n_metacells <= 40 },
-                // MC2 splits a metacell above twice the target (20 cells or 4,000 UMIs, about 22 cells here)
+                // MC2 splits a metacell at twice either target: 40 cells or 8,000 UMIs (about 44 cells here)
                 { assert summary.sizes.max <= 40 },
                 { assert summary.parameters.metacell_size == 20 && summary.parameters.target_umis == 4000 },
                 { assert summary.seed == 0 && summary.random_seed == 1 },
@@ -47,7 +47,7 @@ nextflow_process {
         }
     }
 
-    test("the same counts from a layer give the same metacells") {
+    test("counts from a layer") {
         config "./mc2.config"
         when {
             process {
