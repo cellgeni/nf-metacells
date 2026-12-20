@@ -149,6 +149,18 @@ def test_gene_list_from_a_file(tmp_path):
         module.gene_list(str(path), [])
 
 
+def test_numpy_keeps_to_its_avx2_kernels(workdir, monkeypatch):
+    # numpy is loaded here before the script, so this checks the setting, not its effect (see the script)
+    monkeypatch.delenv("NPY_DISABLE_CPU_FEATURES", raising=False)
+    module = script()
+    assert module.os.environ["NPY_DISABLE_CPU_FEATURES"] == module.NUMPY_KERNELS == "X86_V4 AVX512_ICL AVX512_SPR"
+    mc2("--adata", RNA, "--prefix", "a", *SMALL)
+    assert outputs("a")[1]["parameters"]["npy_disable_cpu_features"] == module.NUMPY_KERNELS
+    monkeypatch.setenv("NPY_DISABLE_CPU_FEATURES", "")
+    script()
+    assert module.os.environ["NPY_DISABLE_CPU_FEATURES"] == ""
+
+
 def test_counts_are_float32_csr():
     import scio
 

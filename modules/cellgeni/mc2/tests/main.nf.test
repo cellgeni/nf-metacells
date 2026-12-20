@@ -40,6 +40,8 @@ nextflow_process {
                 { assert summary.sizes.max <= 40 },
                 { assert summary.parameters.metacell_size == 20 && summary.parameters.target_umis == 4000 },
                 { assert summary.seed == 0 && summary.random_seed == 1 },
+                // numpy on its AVX2 kernels on every CPU (the script's NUMPY_KERNELS)
+                { assert summary.parameters.npy_disable_cpu_features == 'X86_V4 AVX512_ICL AVX512_SPR' },
                 { assert summary.versions.metacells == '0.9.5' }
             )
         }

@@ -29,7 +29,7 @@ and left out.
 | CPU | the Python package [metacells](https://github.com/tanaylab/metacells) 0.9.5, whose C++ extension needs AVX2 |
 | GPU | none |
 | Output | `metacells/counts.mc2/<dataset>.counts.membership.csv` (metacells named `M<n>`; excluded and outlier cells unassigned), `<dataset>.counts.mc2.json` (sizes, excluded cells, outliers, gene counts) |
-| Deterministic | yes, given the seed |
+| Deterministic | yes, given the seed, on any CPU |
 
 ## How it works
 
@@ -92,6 +92,9 @@ and drawn in the dataset's reference embedding. Where the module differs from th
   for 10x input, whose var names are Ensembl ids), and the var names otherwise.
 - **Seed 0 is reproducible.** MC2 reads `random_seed` 0 as "not reproducible" and then sums its correlations in
   parallel, in any order. The module passes seed + 1, so every seed gives one partition.
+- **One partition on every CPU.** numpy's AVX-512 kernels round differently from its AVX2 ones, and MC2's partition
+  follows: on PBMC10K the farm's Intel Xeons gave 173 metacells and its AMD EPYCs 176 (ARI 0.29). The module keeps
+  numpy on its AVX2 kernels (`NPY_DISABLE_CPU_FEATURES`), so both give the same partition.
 - **Memory.** MC2 sizes its parallel piles to the machine's memory; the module bounds them by the task's.
 
 ## References

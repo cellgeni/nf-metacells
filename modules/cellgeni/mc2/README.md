@@ -73,6 +73,13 @@ cells. Lower `--min-cell-umis` for shallow or already filtered data (the module'
   its neighbours. At 10x depths the UMI target usually binds first.
 - **Seed 0 is reproducible here.** MC2 reads `random_seed` 0 as "not reproducible" (its correlations then sum in
   parallel, in any order), so the script passes seed + 1. The JSON records both.
+- **One partition on every CPU.** numpy picks AVX-512 kernels on the farm's Intel Xeons (Cascade Lake) and AVX2
+  ones on its AMD EPYC 7713s, and they round differently. MC2's partition follows that rounding: on PBMC10K (same
+  seed, same image), the Xeons gave 173 metacells and the EPYCs 176, at an ARI of 0.29, each repeated exactly on its
+  own CPU model. OpenBLAS's kernels made no difference. The script therefore sets `NPY_DISABLE_CPU_FEATURES` to
+  `X86_V4 AVX512_ICL AVX512_SPR` before numpy loads, which keeps numpy on its AVX2 kernels everywhere: a Xeon then
+  gives the EPYCs' partition, cell for cell. Set the variable yourself (`""` lifts it) to override; the JSON records
+  it under `parameters`.
 - **Unassigned cells.** Cells outside the UMI bounds are excluded before MC2 runs, and the cells MC2 calls outliers
   (deviants that fit no metacell) stay out of every metacell. Both get an empty `metacell`.
 - **Threads and memory.** The module sets `METACELLS_PROCESSORS_COUNT` to the task's CPUs and passes the task's
@@ -81,7 +88,8 @@ cells. Lower `--min-cell-umis` for shallow or already filtered data (the module'
 - **AVX2.** The metacells wheels use AVX2 and FMA instructions; on a CPU without them the import fails with
   metacells' own error rather than a crash.
 
-Container: `community.wave.seqera.io/library/python_pip_metacells_anndata_pruned:e4bbb052d68d78a2` ([environment](../../../docker/metacells/environment.yml)).
+Container: `community.wave.seqera.io/library/python_pip_metacells_anndata_pruned:e4bbb052d68d78a2`
+([environment](../../../docker/metacells/environment.yml)).
 Versions are emitted on the `versions` topic.
 
 ## References

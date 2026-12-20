@@ -14,6 +14,7 @@ MC2 reads random_seed 0 as "not reproducible", so it gets --seed + 1: every --se
 import argparse
 import json
 import logging
+import os
 import re
 import resource
 import sys
@@ -21,11 +22,18 @@ import time
 import warnings
 from pathlib import Path
 
-import numpy as np
-import pandas as pd
-import scipy.sparse as sp
+# numpy's AVX-512 kernels, which it picks on the farm's Intel Xeons and not on its AMD EPYCs, round differently from
+# its AVX2 ones, and MC2's partition follows the rounding: on PBMC10K, 173 metacells on one and 176 on the other, at an
+# ARI of 0.29. Keeping numpy on its AVX2 (x86-64-v3) kernels gives every CPU one partition. Set before numpy loads;
+# NPY_DISABLE_CPU_FEATURES="" in the environment lifts it.
+NUMPY_KERNELS = "X86_V4 AVX512_ICL AVX512_SPR"
+os.environ.setdefault("NPY_DISABLE_CPU_FEATURES", NUMPY_KERNELS)
 
-import scio
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+import scipy.sparse as sp  # noqa: E402
+
+import scio  # noqa: E402
 
 METHOD = "mc2"
 
@@ -201,6 +209,7 @@ def main(argv: list[str] | None = None) -> int:
             "lateral_genes": lateral_source,
             "noisy_genes": noisy_source if args.noisy_genes else None,
             "max_parallel_piles": max_parallel_piles,
+            "npy_disable_cpu_features": os.environ.get("NPY_DISABLE_CPU_FEATURES"),
         },
         "versions": scio.versions("anndata", "metacells", "numpy", "scipy"),
         "runtime_s": round(time.perf_counter() - started, 1),
