@@ -1,8 +1,8 @@
 # Container images
 
 Modules pin every image by an immutable tag; none uses `latest`. The CPU images are Seqera Containers (Wave)
-builds of the conda environment files here, with their Python packages installed from pip; the CUDA, SEACells and
-metacells images are our own builds on quay.io/cellgeni.
+builds of the conda environment files here, with their Python packages installed from pip; the CUDA and SEACells
+images are our own builds on quay.io/cellgeni.
 
 | Image | Contents | Used by |
 |---|---|---|
@@ -10,7 +10,7 @@ metacells images are our own builds on quay.io/cellgeni.
 | `community.wave.seqera.io/library/python_python-igraph_anndata_pandas_pruned:a71d574c6420826e` ([igraph](igraph/environment.yml)) | Python 3.12, python-igraph 1.0.0, anndata 0.13.4, pandas 2.3.3, scikit-learn 1.9.1, all from conda-forge at the scanpy image's versions | supercell |
 | `quay.io/cellgeni/rapids-singlecell:0.18.1` | the scanpy stack plus rapids-singlecell 0.18.1, RAPIDS 26.6 (cuDF, cuML, cuGraph, cuVS) and CuPy 14.2, CUDA 12 | GPU path of hmetacells and scanpy/aggregate |
 | `quay.io/cellgeni/seacells:a1173c8-cpu`, `a1173c8-gpu` | SEACells at commit a1173c8, palantir 1.4.6, scanpy 1.12.6; `-gpu` adds cuML 26.6 and CuPy 14.2 | seacells |
-| `quay.io/cellgeni/metacells:0.9.5` | Python 3.12, metacells 0.9.5, scanpy 1.12.6, anndata 0.13.4, pandas 2.3.3 | mc2 |
+| `community.wave.seqera.io/library/python_pip_metacells_anndata_pruned:e4bbb052d68d78a2` ([metacells](metacells/environment.yml)) | Python 3.12, metacells 0.9.5, scanpy 1.12.6, anndata 0.13.4, pandas 2.3.3 | mc2 |
 
 ## Rules
 
@@ -31,10 +31,10 @@ metacells images are our own builds on quay.io/cellgeni.
 
 ## Wave images (CPU)
 
-`<image>/environment.yml` pins conda-forge Python 3.12 and the Python packages: from pip under `pip:` (scanpy), or
-from conda-forge only (igraph). Wave freezes each build into the public `community.wave.seqera.io` registry, tagged
-with a hash of the build: any change to the file, comments included, gives a new tag. Build after editing a file and
-copy the printed name into the modules, their READMEs, this table and `.github/workflows/ci.yml`:
+`<image>/environment.yml` pins conda-forge Python 3.12 and the Python packages: from pip under `pip:` (scanpy,
+metacells), or from conda-forge only (igraph). Wave freezes each build into the public `community.wave.seqera.io`
+registry, tagged with a hash of the build: any change to the file, comments included, gives a new tag. Build after
+editing a file and copy the printed name into the modules, their READMEs, this table and `.github/workflows/ci.yml`:
 
 ```bash
 module load cellgen/nextflow/26.10.7
@@ -47,9 +47,7 @@ cd docker/wave && nextflow inspect <image>.nf -concretize   # 5-10 min per new b
 - **One script per image,** because `nextflow inspect` resolves every process of a script: a script that also named
   the scanpy image would fail without a token even when only the igraph one is wanted.
 
-## quay.io images (CUDA, SEACells, metacells)
-
-metacells is on PyPI only (no conda-forge package), so its image is built here rather than on Wave.
+## quay.io images (CUDA, SEACells)
 
 - `requirements*.in` lists what an image needs; `requirements*.txt` is the lock the build installs. The SEACells
   locks are the environments of the Phase 0 spike. After editing an `.in` file, recompile its lock:

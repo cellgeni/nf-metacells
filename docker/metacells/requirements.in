@@ -1,9 +1,0 @@
-# metacells (MC2) image, quay.io/cellgeni/metacells; lock with uv pip compile (docker/README.md)
-metacells==0.9.5
-anndata==0.13.4
-pandas==2.3.3
-scanpy==1.12.6
-numpy==2.5.5
-scipy==1.18.1
-h5py==3.16.0
-zarr==3.4.2

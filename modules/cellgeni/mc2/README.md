@@ -81,7 +81,7 @@ cells. Lower `--min-cell-umis` for shallow or already filtered data (the module'
 - **AVX2.** The metacells wheels use AVX2 and FMA instructions; on a CPU without them the import fails with
   metacells' own error rather than a crash.
 
-Container: `quay.io/cellgeni/metacells:0.9.5` ([Dockerfile](../../../docker/metacells/Dockerfile)).
+Container: `community.wave.seqera.io/library/python_pip_metacells_anndata_pruned:e4bbb052d68d78a2` ([environment](../../../docker/metacells/environment.yml)).
 Versions are emitted on the `versions` topic.
 
 ## References
