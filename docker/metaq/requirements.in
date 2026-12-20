@@ -1,0 +1,9 @@
+# GPU image of the metaq module. PyTorch 2.6.0 is the last release with CUDA 12.4 wheels, which the farm's driver
+# 550 runs natively; the CUDA libraries come with the wheels. MetaQ's own code (commit 9289d5d) is vendored in the
+# module, so the image holds only what it imports. Keep in step with docker/metaq-cpu.
+--extra-index-url https://download.pytorch.org/whl/cu124
+torch==2.6.0+cu124
+einops==0.8.1
+scanpy==1.12.6
+anndata==0.13.4
+pandas<3
