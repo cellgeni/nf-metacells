@@ -98,14 +98,15 @@ def test_refuses_values_that_are_not_counts(workdir):
 
 
 def symbol_data(path):
-    """The test counts with Ensembl-style var names and symbols in var/gene_symbols, nine of them lateral or excluded
-    by the default lists."""
+    """The test counts with Ensembl-style var names and symbols in var/gene_symbols, eleven of them lateral or
+    excluded by the default lists, two symbols twice (MALAT1, MKI67)."""
     base = ad.read_h5ad(RNA)
     symbols = base.var_names.to_numpy().astype(object)
-    # The nine most expressed genes outside the markers (genes 0-299): broadly expressed, so never excluded as unseen
+    # The eleven most expressed genes outside the markers (genes 0-299): broadly expressed, so never excluded as unseen
     totals = np.asarray(base.X.sum(axis=0)).ravel()
-    named = 300 + np.argsort(-totals[300:])[:9]
-    symbols[named] = ["MKI67", "TOP2A", "MLF1IP", "RPL3", "RPS6", "rps27", "MT-CO1", "MT-ND1", "MALAT1"]
+    named = 300 + np.argsort(-totals[300:])[:11]
+    symbols[named] = ["MKI67", "TOP2A", "MLF1IP", "RPL3", "RPS6", "rps27", "MT-CO1", "MT-ND1", "MALAT1", "MALAT1",
+                      "MKI67"]
     base.var = pd.DataFrame({"gene_symbols": symbols}, index=[f"ENSG{i:011d}" for i in range(base.n_vars)])
     base.write_h5ad(path)
 
@@ -120,15 +121,28 @@ def test_gene_lists_match_symbols(workdir):
     summary, plain = outputs("s")[1], outputs("r")[1]
     assert summary["parameters"]["gene_names"] == "var/gene_symbols"
     # Cell cycle (an old symbol among them) and ribosomal genes, in any case, are lateral; mitochondrial genes and
-    # MALAT1 are excluded, besides the genes never seen
-    assert summary["lateral_genes"] == 6
-    assert summary["excluded_genes"] == plain["excluded_genes"] + 3
+    # MALAT1 are excluded, besides the genes never seen. Both copies of MKI67 and of MALAT1 count.
+    assert summary["lateral_genes"] == 7
+    assert summary["excluded_genes"] == plain["excluded_genes"] + 4
     assert 30 < seen < 50 and summary["noisy_genes"] == 1 + seen
     assert summary["parameters"]["noisy_genes"] == "noisy.txt"
 
     # Matched against the var names instead, no list matches
     assert mc2("--adata", workdir / "sym.h5ad", "--prefix", "i", "--gene-names", "index", *SMALL) == 0
     assert outputs("i")[1]["lateral_genes"] == 0
+
+
+def test_duplicated_names_match_every_copy(tmp_path):
+    import scio
+
+    module = script()
+    data = ad.AnnData(X=sp.csr_matrix((2, 4), dtype=np.float32))
+    data.var = pd.DataFrame({"gene_symbols": ["MKI67", "TOP2A", "mki67", "MKI67"]}, index=list("abcd"))
+    data.write_h5ad(tmp_path / "dup.h5ad")
+    names, source, copies = module.gene_names(scio.Reader(tmp_path / "dup.h5ad"), "auto")
+    assert list(names) == ["MKI67", "TOP2A", "mki67", "MKI67-1"] and source == "var/gene_symbols"
+    # MC2 matches "mki67" itself, ignoring case; the renamed copy needs its new name
+    assert module.and_copies(["Mki67", "XIST"], copies) == ["Mki67", "XIST", "MKI67-1"]
 
 
 def test_gene_list_files():

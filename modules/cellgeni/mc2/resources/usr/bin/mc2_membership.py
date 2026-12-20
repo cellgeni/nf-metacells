@@ -80,8 +80,9 @@ def read_counts(reader: scio.Reader, key: str) -> sp.csr_matrix:
     return counts.astype(np.float32)
 
 
-def gene_names(reader: scio.Reader, choice: str) -> tuple[pd.Index, str]:
-    """Names for MC2's gene lists: a var column (default: gene_symbols when var has it) or the var names."""
+def gene_names(reader: scio.Reader, choice: str) -> tuple[pd.Index, str, dict[str, list[str]]]:
+    """Names for MC2's gene lists: a var column (default: gene_symbols when var has it) or the var names, made
+    unique, with the new names of a duplicated name's later copies (X-1, X-2, ...) under its upper-case form."""
     import anndata as ad
 
     if choice == "auto":
@@ -90,7 +91,17 @@ def gene_names(reader: scio.Reader, choice: str) -> tuple[pd.Index, str]:
         names, source = pd.Index(reader.var_names.astype(str)), "var_names"
     else:
         names, source = pd.Index(reader.read(f"var/{choice}").astype(str).to_numpy()), f"var/{choice}"
-    return ad.utils.make_index_unique(names), source
+    unique = ad.utils.make_index_unique(names)
+    copies: dict[str, list[str]] = {}
+    for name, new in zip(names, unique):
+        if name != new:
+            copies.setdefault(name.upper(), []).append(new)
+    return unique, source, copies
+
+
+def and_copies(listed: list[str], copies: dict[str, list[str]]) -> list[str]:
+    """A gene list's names and the later copies of the duplicated ones (MC2 compares names ignoring case)."""
+    return [*listed, *(new for name in listed for new in copies.get(name.upper(), []))]
 
 
 def peak_rss_mb(who: int = resource.RUSAGE_SELF) -> float:
@@ -139,14 +150,15 @@ def main(argv: list[str] | None = None) -> int:
     # entries itself on the next line
     warnings.filterwarnings("ignore", message="'where' used without 'out'", category=UserWarning)
     reader = scio.Reader(args.adata)
-    names, names_source = gene_names(reader, args.gene_names)
+    names, names_source, copies = gene_names(reader, args.gene_names)
     # Cells are indexed by position, which is how the membership maps back to the barcodes
     full = ad.AnnData(X=read_counts(reader, args.counts_key),
                       obs=pd.DataFrame(index=np.arange(reader.n_obs).astype(str)), var=pd.DataFrame(index=names))
     mc.ut.set_name(full, args.prefix)
 
     excluded_names, excluded_patterns, excluded_source = gene_list(args.excluded_genes, EXCLUDED_GENES)
-    mc.pl.exclude_genes(full, excluded_gene_names=excluded_names, excluded_gene_patterns=excluded_patterns,
+    mc.pl.exclude_genes(full, excluded_gene_names=and_copies(excluded_names, copies),
+                        excluded_gene_patterns=excluded_patterns,
                         random_seed=random_seed)
     mc.pl.exclude_cells(full, properly_sampled_min_cell_total=args.min_cell_umis,
                         properly_sampled_max_cell_total=args.max_cell_umis,
@@ -156,9 +168,10 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"MC2 excluded every cell: check --counts-key {args.counts_key} and --min-cell-umis")
 
     lateral_names, lateral_patterns, lateral_source = gene_list(args.lateral_genes, LATERAL_GENES)
-    mc.pl.mark_lateral_genes(clean, lateral_gene_names=lateral_names, lateral_gene_patterns=lateral_patterns)
+    mc.pl.mark_lateral_genes(clean, lateral_gene_names=and_copies(lateral_names, copies),
+                             lateral_gene_patterns=lateral_patterns)
     noisy_names, noisy_patterns, noisy_source = gene_list(args.noisy_genes, [])
-    mc.pl.mark_noisy_genes(clean, noisy_gene_names=noisy_names, noisy_gene_patterns=noisy_patterns)
+    mc.pl.mark_noisy_genes(clean, noisy_gene_names=and_copies(noisy_names, copies), noisy_gene_patterns=noisy_patterns)
     lateral = int(clean.var["lateral_gene"].sum())
     if lateral == 0:
         scio.log.warning("no gene matched the lateral list in %s: are those gene symbols? (--gene-names)", names_source)
