@@ -146,7 +146,7 @@ workflow METACELLS {
     )
 
     // runs: one per embedding method run, its outputs on its space (in which its partition is judged), joined by the
-    // space's id; id = <space>.<method>. space_run is the run of the space it is drawn in, here its own.
+    // space's id; id = <space>.<method>. space_run and space_dataset name the space it is drawn in, here its own.
     runs = seacells.map { o -> record(space: o.id, method: 'seacells', membership: o.membership, summary: o.summary) }
         .mix(hmetacells.map { o -> record(space: o.id, method: 'hmetacells', membership: o.membership,
                                           summary: o.summary) })
@@ -155,10 +155,10 @@ workflow METACELLS {
         .join(basis.map { s -> record(space: s.id, dataset: s.dataset, modality: s.modality, dir: s.dir, run: s.run,
                                       object: s.object, key: s.key, umap_key: s.umap_key, tsne_key: s.tsne_key) },
               by: 'space')
-        .map { r -> record(id: "${r.space}.${r.method}", space: r.space, space_run: r.run, dataset: r.dataset,
-                           modality: r.modality, dir: r.dir, run: r.run, method: r.method, object: r.object,
-                           key: r.key, umap_key: r.umap_key, tsne_key: r.tsne_key, membership: r.membership,
-                           summary: r.summary) }
+        .map { r -> record(id: "${r.space}.${r.method}", space: r.space, space_run: r.run, space_dataset: r.dataset,
+                           dataset: r.dataset, modality: r.modality, dir: r.dir, run: r.run, method: r.method,
+                           object: r.object, key: r.key, umap_key: r.umap_key, tsne_key: r.tsne_key,
+                           membership: r.membership, summary: r.summary) }
 
     // The space each counts membership is measured and drawn in (referenceSpace), chosen once every space is known.
     // placed: one per counts task with such a space, so the figures know how many memberships each space gets.
@@ -168,8 +168,8 @@ workflow METACELLS {
     placed = counts_in.combine(listing)
         .map { c, l -> record(id: c.id, ref: referenceSpace(c.dataset, c.dir, l.spaces, l.order)) }
         .filter { p -> p.ref != null || warnUnscored(p.id) }
-        .map { p -> record(id: p.id, space: p.ref.id, space_run: p.ref.run, object: p.ref.object, key: p.ref.key,
-                           umap_key: p.ref.umap_key, tsne_key: p.ref.tsne_key) }
+        .map { p -> record(id: p.id, space: p.ref.id, space_run: p.ref.run, space_dataset: p.ref.dataset,
+                           object: p.ref.object, key: p.ref.key, umap_key: p.ref.umap_key, tsne_key: p.ref.tsne_key) }
     counts_runs = mc2.map { o -> record(id: "${o.id}.mc2", membership: o.membership, summary: o.summary) }
         .mix(epicarousel.map { o -> record(id: "${o.id}.epicarousel", membership: o.membership, summary: o.summary) })
         .mix(lsmetacell.map { o -> record(id: "${o.id}.lsmetacell", membership: o.membership, summary: o.summary) })
@@ -185,10 +185,10 @@ workflow METACELLS {
                                            run: r.run, method: r.method, membership: r.membership) })
     scored = runs.mix(
         counts_runs.join(placed, by: 'id')
-            .map { r -> record(id: r.id, space: r.space, space_run: r.space_run, dataset: r.dataset,
-                               modality: r.modality, dir: r.dir, run: r.run, method: r.method, object: r.object,
-                               key: r.key, umap_key: r.umap_key, tsne_key: r.tsne_key, membership: r.membership,
-                               summary: r.summary) }
+            .map { r -> record(id: r.id, space: r.space, space_run: r.space_run, space_dataset: r.space_dataset,
+                               dataset: r.dataset, modality: r.modality, dir: r.dir, run: r.run, method: r.method,
+                               object: r.object, key: r.key, umap_key: r.umap_key, tsne_key: r.tsne_key,
+                               membership: r.membership, summary: r.summary) }
     )
     memberships = built
 
@@ -225,7 +225,7 @@ workflow METACELLS {
                 mine.findAll { o -> o.method == r.method }.size() > 1 ? "${r.run}_${r.method}" : r.method
             }.toList()
             layouts.collect { layout ->
-                record(id: "${group[0]}.${layout}", dataset: first.dataset, dir: first.dir, run: first.space_run,
+                record(id: "${group[0]}.${layout}", dataset: first.space_dataset, dir: first.dir, run: first.space_run,
                        layout: layout, object: first.object, key: first.key,
                        coords_key: layout == 'tsne' ? first.tsne_key : first.umap_key,
                        memberships: mine.collect { r -> r.membership }.toList(), names: names)
