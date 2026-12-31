@@ -323,7 +323,8 @@ def countsModalities(method: String) -> List<String> {
 // A run name, refused when it is one the counts methods' memberships take
 def unreserved(run: String) -> String {
     if (run in ['gex_counts', 'atac_counts']) {
-        error("Run name ${run} is reserved for the memberships built from a dataset's counts: rename it in the runs sheet")
+        error("Run name ${run} is reserved for the memberships built from a dataset's counts: " +
+              "rename it in the runs sheet")
     }
     return run
 }
@@ -346,7 +347,8 @@ def runRank(run: String, order: List<String>) -> Integer {
 def warnUnplaced(methods: List<String>, found: List<String>) -> List<String> {
     def unplaced = methods.findAll { m -> m in countsMethods() && !(m in found) }.toList()
     unplaced.each { m ->
-        log.warn("${m} takes ${countsModalities(m).join(' or ')} counts, and no dataset of --membership_modality has them: it does not run")
+        log.warn("${m} takes ${countsModalities(m).join(' or ')} counts, and no dataset of --membership_modality " +
+                 "has them: it does not run")
     }
     return unplaced
 }
