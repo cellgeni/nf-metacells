@@ -91,12 +91,13 @@ the atac LSI.
 
 {% include pbmc10k.md run="lsi" methods="hmetacells" %}
 
-Each run took about 25 seconds on the CPU. Half the metacells hold 45 to 76 cells (gex PCA) and 46 to 79 (atac LSI),
-around medians of 62 and 60, and none more than the bound of 100. Labels with at most 100 cells (HSC/MPP, plasma cells,
-pDCs, naive B cells) make one metacell each, whatever their spread. The 6 (gex PCA) and 8 (atac LSI) metacells below 25
-cells are what the cut leaves of larger labels, such as classical monocytes and naive helper T cells, not rare types.
-Purity is 1 by construction ([Labels are inputs, not checks](#how-it-works)). Compactness is close to SEACells' on the
-gex PCA (0.33 against 0.31) and lower, so tighter, on the atac LSI (0.17 against 0.26).
+Each run took under a minute and a half on the CPU. Half the metacells hold 47 to 75 cells (gex PCA) and 46 to 79
+(atac LSI), around a median of 60 on both, and none more than the bound of 100. Labels with at most 100 cells
+(HSC/MPP, plasma cells, pDCs, naive B cells) make one metacell each, whatever their spread. The 6 (gex PCA) and 8
+(atac LSI) metacells below 25 cells are what the cut leaves of larger labels, such as classical monocytes and naive
+helper T cells, not rare types. Purity is 1 by construction ([Labels are inputs, not checks](#how-it-works)).
+Compactness is close to SEACells' on the gex PCA (0.33 against 0.32) and lower, so tighter, on the atac LSI (0.17
+against 0.26).
 
 ## References
 

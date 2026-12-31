@@ -118,12 +118,13 @@ SEACells at the defaults: one metacell per 75 cells, on the gex PCA and on the a
 {% include pbmc10k.md run="lsi" methods="seacells" %}
 
 Both fits converged on the CPU in about 30 iterations and 5 minutes. Sizes are uneven: on the gex PCA the
-middle 80% of metacells hold 20 to 154 cells around a median of 57, because SEACells places its archetypes where the
+middle 80% of metacells hold 20 to 156 cells around a median of 59, because SEACells places its archetypes where the
 cells vary, not where they are many: the 4,144 naive helper T cells get about 110 cells per metacell, the 488 NK
-cells about 45. Mixed metacells are large ones: the five whose purity is below 0.5 hold 69 to 208 cells (a median of
-122), all T-cell subsets, which form one continuum in expression. Rare types fare unevenly: the 28
-HSC/MPP cells make one metacell on the gex PCA and none on the atac LSI, where they join other cells. Purity is lower
-on the LSI (median 0.78) because the labels come from expression: metacells built on accessibility cut across them.
+cells about 45. Mixed metacells are large ones: the four whose purity is below 0.5 hold 107 to 211 cells, all T-cell
+subsets, which form one continuum in expression. Rare types fare unevenly: 13 of the 28 HSC/MPP cells make most of
+one metacell of 19 on the gex PCA, and on the atac LSI they lead none, spread over 20 metacells of other cells.
+Purity is lower on the LSI (median 0.78) because the labels come from expression: metacells built on accessibility
+cut across them.
 
 ## References
 

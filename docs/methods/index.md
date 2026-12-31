@@ -33,6 +33,8 @@ The figures and numbers on these pages come from one run of the pipeline on
 10x Genomics' "10k Human PBMCs, Multiome v1.0, Chromium X"
 ([filtered matrix](https://cf.10xgenomics.com/samples/cell-arc/2.0.0/10k_PBMC_Multiome_nextgem_Chromium_X/10k_PBMC_Multiome_nextgem_Chromium_X_filtered_feature_bc_matrix.h5), Cell Ranger ARC 2.0.0), the dataset nf-sc-embedding's pages use, labelled with
 [CellTypist](https://www.celltypist.org)'s `Immune_All_Low` model. Both modalities are measured in the same
-{% include num.html n=site.data.pbmc10k.n_obs %} cells, which form one folder: SEACells and hierarchical metacells (within CellTypist
-labels) run on the gex PCA and on the atac LSI, and each membership is summed over both modalities, all on the CPU.
+{% include num.html n=site.data.pbmc10k.n_obs %} cells, which form one folder. The embedding methods (SEACells, hierarchical
+metacells within the CellTypist labels, SuperCell) run on the gex PCA and on the atac LSI; the counts methods run on
+each modality's counts they take (MC2 and LSMetacell on gex, EpiCarousel on atac, MetaQ on both), measured and drawn
+in that modality's space. Each membership is summed over both modalities, all on the CPU.
 `docs/_scripts/pbmc10k/` holds the run ([Testing](../developers/testing.md#the-docs-site)).
