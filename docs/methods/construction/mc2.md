@@ -8,10 +8,6 @@ nav_order: 5
 # MC2 (Metacell-2)
 {: .no_toc }
 
-{: .planned }
-The module is built and tested (`modules/cellgeni/mc2`), but the pipeline does not run it yet. The parameters below
-are the ones planned for it; the PBMC10K figure comes when it joins the pipeline.
-
 Metacell-2 scales MetaCell's graph partition to millions of cells by divide and conquer: it partitions random piles
 of cells, then re-piles the cells by the groups the first pass found and partitions again. It works from the counts
 themselves, with its own gene selection and correlation graph, rather than from an embedding, and it sizes
@@ -23,12 +19,12 @@ and left out.
 
 ## At a glance
 
-| Step | Metacell construction, `--methods mc2` (planned) |
+| Step | Metacell construction, `--methods mc2` |
 |---|---|
 | Input | a dataset's UMI counts (gex); MC2 selects its own feature genes and needs no embedding |
 | CPU | the Python package [metacells](https://github.com/tanaylab/metacells) 0.9.5, whose C++ extension needs AVX2 |
 | GPU | none |
-| Output | `metacells/counts.mc2/<dataset>.counts.membership.csv` (metacells named `M<n>`; excluded and outlier cells unassigned), `<dataset>.counts.mc2.json` (sizes, excluded cells, outliers, gene counts) |
+| Output | `metacells/gex_counts.mc2/<dataset>.gex_counts.membership.csv` (metacells named `M<n>`; excluded and outlier cells unassigned), `<dataset>.gex_counts.mc2.json` (sizes, excluded cells, outliers, gene counts) |
 | Deterministic | yes, given the seed, on any CPU |
 
 ## How it works
@@ -73,17 +69,17 @@ The module follows the metacells vignette, on the counts of one dataset.
 
 ## In the pipeline
 
-Planned:
-
 | Parameter | Default | |
 |---|---|---|
 | `metacell_size` | 75 | target cells per metacell |
 | `mc2_target_umis` | 160000 | target total UMIs per metacell |
-| `mc2_lateral_genes` | | file of lateral genes, one name or regular expression per line; by default cell cycle and ribosomal genes |
+| `mc2_min_cell_umis`, `mc2_max_cell_umis` | 800, 20000 | cells with fewer or more UMIs are excluded and left unassigned; lower the floor for nuclei |
 | `seed` | 0 | the piles, downsampling and partitions |
 
-MC2 would run once per dataset, on its counts object, under the run name `counts`, and its metacells would be scored
-and drawn in the dataset's reference embedding. Where the module differs from the vignette:
+MC2 runs once per gex dataset of `--membership_modality`, on its counts object (`--gex_counts_key`), under the run
+`gex_counts` (`metacells/gex_counts.mc2/`). Its metacells are measured and drawn in the dataset's first embedding, its
+first run in `runs.csv` (the gex PCA by default). The module takes files of lateral, noisy and excluded genes; the
+pipeline uses its default lists. Where the module differs from the vignette:
 
 - **Default gene lists.** The vignette's lateral and noisy genes come from its bone-marrow data, found by iterating.
   The module's default lateral genes are the cell cycle (97 genes of Tirosh et al. 2016, three of them under both
@@ -97,6 +93,12 @@ and drawn in the dataset's reference embedding. Where the module differs from th
   follows: on PBMC10K the farm's Intel Xeons gave 173 metacells and its AMD EPYCs 176 (ARI 0.29). The module keeps
   numpy on its AVX2 kernels (`NPY_DISABLE_CPU_FEATURES`), so both give the same partition.
 - **Memory.** MC2 sizes its parallel piles to the machine's memory; the module bounds them by the task's.
+
+## On PBMC10K
+
+MC2 at the defaults on the gex counts, measured and drawn on the gex PCA.
+
+{% include pbmc10k.md run="pca" methods="mc2" %}
 
 ## References
 

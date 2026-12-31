@@ -1,9 +1,9 @@
 # nf-metacells
 
 Metacells of scRNA-seq, scATAC-seq and multiome AnnData: groups of similar cells whose summed counts are less sparse
-than the cells', for single samples or pooled datasets. Each method runs on every embedding of a modality; its
-memberships are scored, drawn on the embedding's UMAP and t-SNE and summed over every modality of the same
-cells.
+than the cells', for single samples or pooled datasets. Each method runs on every embedding of a modality, or on
+each dataset's counts; its memberships are scored, drawn on an embedding's UMAP and t-SNE and summed over every
+modality of the same cells.
 
 The embeddings come from [nf-sc-embedding](https://github.com/cellgeni/nf-sc-embedding), which nf-metacells includes
 (the git submodule `pipelines/nf-sc-embedding`): it takes the same samplesheet and computes the embeddings a runs
@@ -11,7 +11,7 @@ sheet asks for, or starts from embeddings you already have.
 
 | Step | In the pipeline | Planned |
 |---|---|---|
-| Construction | `seacells` (kernel archetypal analysis), `hmetacells` (a balanced cut of a Paris hierarchy within labels) | k-means, SuperCell, MC2, MetaQ, EpiCarousel, LSMetacell |
+| Construction | on an embedding: `seacells` (kernel archetypal analysis), `hmetacells` (a balanced cut of a Paris hierarchy within labels), `supercell` (walktrap of a kNN graph); on the counts: `mc2` (Metacell-2, gex), `epicarousel` (walktrap in chunks, atac), `lsmetacell` (equal library sizes within labels, gex), `metaq` (quantised autoencoder, gex or atac) | k-means |
 | Evaluation | size, coverage, compactness, separation, purity | mcRigor |
 | Aggregation | `sum`, `mean`, `count_nonzero`, `var` of each metacell's counts, in every modality of its cells | |
 

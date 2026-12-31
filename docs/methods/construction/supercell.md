@@ -8,10 +8,6 @@ nav_order: 4
 # SuperCell
 {: .no_toc }
 
-{: .planned }
-Not in the pipeline yet. Its module, `cellgeni/supercell`, is built and gives the R package's partition; the pipeline
-step, its parameters and its PBMC10K figure follow.
-
 SuperCell builds a sparse kNN graph of the cells and merges them bottom-up with walktrap, a community detection by
 random walks, then cuts the dendrogram at the number of metacells the graining level asks for. Because the
 dendrogram holds every level, one run gives metacells at any graining level.
@@ -21,12 +17,12 @@ dendrogram holds every level, one run gives metacells at any graining level.
 
 ## At a glance
 
-| Step | none yet (module `cellgeni/supercell`) |
+| Step | Metacell construction, `--methods supercell` |
 |---|---|
-| Input | an embedding: every column of it in the module; SuperCell's own pipeline takes the first 10 principal components of the variable genes |
+| Input | an embedding (gex PCA, atac LSI, …), every column of it unless `--supercell_n_dims` says fewer; SuperCell's own pipeline takes the first 10 principal components of the variable genes |
 | CPU | a Python port of the R package [SuperCell](https://github.com/GfellerLab/SuperCell)'s `SCimplify_from_embedding`: scikit-learn's exact kNN search, igraph's walktrap |
 | GPU | no: walktrap has no GPU implementation |
-| Output | a membership, every cell in a metacell; SuperCell's own profiles average the normalised expression, the pipeline would sum counts |
+| Output | `metacells/<run>.supercell/<space>.membership.csv` (every cell in a metacell, named `SuperCell-<n>`), `<space>.supercell.json` (sizes, graph, approximation); SuperCell's own profiles average the normalised expression, the pipeline sums counts |
 | Deterministic | yes; the same partition as the R package |
 
 ## How it works
@@ -41,9 +37,40 @@ dendrogram holds every level, one run gives metacells at any graining level.
 
 - **Sizes are not bounded.** The cut fixes the number of metacells, not their sizes, which follow the dendrogram.
 - **Approximation for large data.** Walktrap's cost grows faster than the cells. SuperCell can run it on a random
-  sample of the cells (20,000 by default) and give every other cell the metacell whose centroid is nearest.
+  sample of the cells (20,000 by default) and give every other cell the metacell whose centroid is nearest; the
+  pipeline does so above 100,000 cells.
 - **Close to [hierarchical metacells](hmetacells.md).** Both cut a hierarchy of a kNN graph; hierarchical
   metacells cut it by size within each label, SuperCell by count over all cells.
+
+## In the pipeline
+
+| Parameter | Default | |
+|---|---|---|
+| `metacell_size` | 75 | the graining level $$\gamma$$: $$\mathrm{round}(n / 75)$$ metacells |
+| `supercell_k` | 5 | neighbours per cell, the cell itself included |
+| `supercell_steps` | 4 | length of walktrap's random walks |
+| `supercell_n_dims` | | use the first n columns of the embedding (default: all) |
+| `supercell_approx_cells` | 100000 | above this many cells, walktrap on a seeded sample of that many (0: never) |
+| `seed` | 0 | the sample of the approximation |
+
+It runs on every basis embedding, as SEACells does, on the CPU. Where the module differs from the R package:
+
+- **The same partition.** On the module's test data, the module and SuperCell 1.2's `SCimplify_from_embedding` give
+  the same partition (adjusted Rand index 1): the same exact kNN, the same graph, igraph's walktrap and cut.
+- **The approximation's threshold.** SuperCell samples 20,000 cells when asked to. The pipeline's walktrap on the full
+  graph took 6.5 s and 0.3 GB at 10,849 cells, 68 s and 1.1 GB at 50,000 and 4.1 minutes and 2.9 GB at 100,000, so
+  it approximates only above 100,000 cells. There, every cell outside the sample goes to the metacell of its nearest
+  sampled cell, as in SuperCell's `approx`.
+- **Components.** When the graph has more connected components than the metacells asked for, walktrap cannot merge
+  them: the module cuts at the components and says so in its log.
+
+## On PBMC10K
+
+SuperCell at the defaults, on the gex PCA and on the atac LSI of the same cells.
+
+{% include pbmc10k.md run="pca" methods="supercell" %}
+
+{% include pbmc10k.md run="lsi" methods="supercell" %}
 
 ## References
 

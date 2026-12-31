@@ -8,10 +8,6 @@ nav_order: 8
 # LSMetacell
 {: .no_toc }
 
-{: .planned }
-Built as the module `cellgeni/lsmetacell`, not in the pipeline yet. The parameters below are the ones planned for it;
-the page gains its PBMC10K figure when it joins the pipeline.
-
 LSMetacell (library size-stabilised metacells) builds metacells of nearly equal total counts within an annotated
 cell type, for gene co-expression networks such as WGCNA. Correlations between metacells are biased when some
 metacells hold many more counts than others; equal library sizes remove that bias. Each metacell grows from a seed
@@ -23,12 +19,12 @@ count closer to a common target.
 
 ## At a glance
 
-| Step | Metacell construction (planned: `--methods lsmetacell`) |
+| Step | Metacell construction, `--methods lsmetacell` |
 |---|---|
 | Input | the dataset's counts and an obs column to build within, `--constrain_by` (required); no embedding |
 | CPU | NumPy, with scanpy for the normalisation and each group's highly variable genes; written from the paper's algorithm |
 | GPU | none: the growth is one draw at a time |
-| Output | a membership (metacells named `<group>_<n>`) and a JSON summary (sizes, library sizes, runtime, memory) |
+| Output | `metacells/gex_counts.lsmetacell/<dataset>.gex_counts.membership.csv` (metacells named `<group>_<n>`; cells with no group unassigned), `<dataset>.gex_counts.lsmetacell.json` (sizes, library sizes, runtime, memory) |
 | Deterministic | yes, given the seed |
 
 ## How it works
@@ -69,9 +65,9 @@ hold less than one target in all: these few metacells, one or so per group, set 
 
 ## In the pipeline
 
-Planned parameters, for when the method joins the pipeline. Like the other methods built from counts, it will run
-once per dataset on its counts object, under the run name `counts` (`metacells/counts.lsmetacell/`), and be scored
-and drawn in the dataset's reference embedding.
+LSMetacell runs once per gex dataset of `--membership_modality`, on its counts object (`--gex_counts_key`), under
+the run `gex_counts` (`metacells/gex_counts.lsmetacell/`). Its metacells are measured and drawn in the dataset's first
+embedding, its first run in `runs.csv` (the gex PCA by default).
 
 | Parameter | Default | |
 |---|---|---|
@@ -107,6 +103,12 @@ has no licence file. Where they differ:
 The JSON summary records each metacell's total count against its group's target (`library_to_target`, with its
 coefficient of variation, the stability the method aims at), the number of single-cell metacells, and the run's
 time and peak memory.
+
+## On PBMC10K
+
+LSMetacell within the CellTypist labels at the defaults, on the gex counts, measured and drawn on the gex PCA.
+
+{% include pbmc10k.md run="pca" methods="lsmetacell" %}
 
 ## References
 

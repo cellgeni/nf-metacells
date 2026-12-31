@@ -8,10 +8,6 @@ nav_order: 6
 # MetaQ
 {: .no_toc }
 
-{: .planned }
-Not in the pipeline yet. Its module, `cellgeni/metaq`, is built and gives MetaQ's own partition on the CPU; the
-pipeline step, its parameters and its PBMC10K figure follow.
-
 MetaQ learns metacells as the codebook of a quantised autoencoder: each cell is assigned to its nearest codebook
 entry, and each entry has to reconstruct the counts of the cells assigned to it. It trains on mini-batches, so its
 time grows linearly with the cells, and it handles RNA, ATAC and protein counts, alone or paired.
@@ -21,12 +17,12 @@ time grows linearly with the cells, and it handles RNA, ATAC and protein counts,
 
 ## At a glance
 
-| Step | none yet (module `cellgeni/metaq`) |
+| Step | Metacell construction, `--methods metaq` |
 |---|---|
 | Input | a dataset's raw counts, RNA or ATAC; MetaQ learns its own embedding of them |
 | CPU | [MetaQ](https://github.com/XLearning-SCU/MetaQ) (commit 9289d5d, its code vendored in the module) on PyTorch 2.6 |
 | GPU | the same training on CUDA: PyTorch 2.6 built for CUDA 12.4 |
-| Output | a membership, every cell in a metacell; MetaQ's own metacells average the counts, the pipeline would sum them |
+| Output | `metacells/<modality>_counts.metaq/<dataset>.<modality>_counts.membership.csv` (every cell in a metacell, named `MetaQ-<entry>`), `<dataset>.<modality>_counts.metaq.json` (sizes, training, device); MetaQ's own metacells average the counts, the pipeline sums them |
 | Deterministic | given the seed, the device and, on the CPU, the number of threads; on the CPU, MetaQ's own partition |
 
 ## How it works
@@ -79,22 +75,21 @@ Let $$x_i$$ be cell $$i$$'s counts, $$s_i$$ its total count divided by $$10^4$$,
 
 ## In the pipeline
 
-{: .planned }
-The step is not wired yet. These are the parameters it will take; the module takes them now as `ext.args`.
-
-MetaQ will run once per dataset on its counts object, as a run named `counts` (items `<dataset>.counts.metaq`, results
-in `metacells/counts.metaq/`), and its metacells will be scored and drawn in the folder's reference embedding. The
-dataset's modality picks the likelihood: gex counts train as RNA, atac counts as ATAC.
+MetaQ runs once per dataset of `--membership_modality`, gex or atac, on its counts object (`--gex_counts_key`,
+`--atac_counts_key`), under the run `gex_counts` or `atac_counts` (`metacells/gex_counts.metaq/`). In a multiome
+folder with `--membership_modality all`, it trains on each modality apart: two memberships of the same cells. The
+dataset's modality picks the likelihood: gex counts train as RNA, atac counts as ATAC. Its metacells are measured and
+drawn in the dataset's first embedding, its first run in `runs.csv`.
 
 | Parameter | Default | |
 |---|---|---|
 | `metacell_size` | 75 | cells per metacell: $$k = \mathrm{round}(n / 75)$$, at least 2 |
-| `metaq_n_metacells` | | the number of metacells, instead of `metacell_size` |
 | `metaq_train_epoch` | 300 | maximum epochs |
 | `metaq_batch_size` | 512 | cells per mini-batch (4,096 above 1,000 metacells, as MetaQ does) |
-| `metaq_converge_threshold` | 10 | epochs of stable losses that stop the training |
-| `metaq_engine` | `auto` | `cpu`, `gpu`, or `auto`: the GPU from a number of cells still to be set |
+| `metaq_engine` | `auto` | `cpu`, `gpu`, or `auto`: the GPU |
 | `seed` | 0 | the network's initial weights, the codebook, the mini-batches and the entry updates |
+
+The task always gets 4 CPUs, as the CPU partition depends on the thread count (below).
 
 Where the module differs from MetaQ's own code:
 
@@ -113,7 +108,16 @@ Where the module differs from MetaQ's own code:
   On CUDA, PyTorch also draws from other random streams, so the GPU's partition differs from the CPU's; two runs on
   one A100 gave the same one, but PyTorch does not promise it. On the CPU, the number of threads changes the order
   of the sums: on PBMC10K, 4 and 8 threads gave different partitions (adjusted Rand index 0.08). The module uses its
-  task's CPUs, so a rerun reproduces a partition only with the same `cpus`.
+  task's CPUs, so a rerun reproduces a partition only with the same `cpus`: the pipeline fixes them at 4.
+
+## On PBMC10K
+
+MetaQ at the defaults on each modality's counts, on the CPU: on the gex counts, measured and drawn on the gex PCA;
+on the atac counts, on the atac LSI.
+
+{% include pbmc10k.md run="pca" methods="metaq" %}
+
+{% include pbmc10k.md run="lsi" methods="metaq" %}
 
 ## References
 

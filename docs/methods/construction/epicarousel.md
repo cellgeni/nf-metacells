@@ -8,10 +8,6 @@ nav_order: 7
 # EpiCarousel
 {: .no_toc }
 
-{: .planned }
-Not in the pipeline yet. Its module, `cellgeni/epicarousel`, is built and gives EpiCarousel's partition of each
-chunk; the pipeline step, its parameters and its PBMC10K figure follow.
-
 EpiCarousel makes metacells of scATAC-seq data at atlas scale. It reads the cell-by-peak matrix lazily, splits the
 cells into chunks and processes the chunks in parallel, each with the standard ATAC embedding and a walktrap
 clustering, so its memory is bounded by a chunk rather than by the atlas.
@@ -21,12 +17,12 @@ clustering, so its memory is bounded by a chunk rather than by the atlas.
 
 ## At a glance
 
-| Step | none yet (module `cellgeni/epicarousel`) |
+| Step | Metacell construction, `--methods epicarousel` |
 |---|---|
 | Input | an ATAC cell-by-peak count matrix; EpiCarousel computes its own embedding per chunk |
 | CPU | a port of [EpiCarousel](https://github.com/BioX-NKU/EpiCarousel)'s metacell step, making its calls: scikit-learn's TF-IDF, scanpy's PCA and UMAP connectivities, igraph's walktrap; chunks run in parallel |
 | GPU | no: walktrap has no GPU implementation |
-| Output | a membership, every cell in a metacell; EpiCarousel's own profiles average the counts, the pipeline would sum them |
+| Output | `metacells/atac_counts.epicarousel/<dataset>.atac_counts.membership.csv` (every cell in a metacell, named `EpiCarousel-<n>`), `<dataset>.atac_counts.epicarousel.json` (sizes, chunks); EpiCarousel's own profiles average the counts, the pipeline sums them |
 | Deterministic | yes, whatever the CPUs: each chunk runs on one thread, as thread counts change walktrap's partition; the same partition of each chunk as EpiCarousel on the same libraries |
 
 ## How it works
@@ -47,6 +43,39 @@ For each chunk of cells:
 - **Memory.** Each chunk's embedding and graph are its own, so chunks can run in parallel. EpiCarousel also reads
   the matrix lazily, so its memory is bounded by a chunk. The module reads the whole sparse matrix, as the
   pipeline's other steps do, then works on a chunk at a time.
+
+## In the pipeline
+
+| Parameter | Default | |
+|---|---|---|
+| `metacell_size` | 75 | the graining level $$\gamma$$: $$\lfloor n_\text{chunk} / 75 \rfloor$$ metacells per chunk |
+| `epicarousel_chunk_size` | 10000 | at most this many cells per chunk, in balanced chunks |
+| `seed` | 0 | the PCA and the kNN graph |
+
+EpiCarousel runs once per atac dataset of `--membership_modality`, on its counts object (`--atac_counts_key`), under
+the run `atac_counts` (`metacells/atac_counts.epicarousel/`). With the default `--membership_modality gex`, it runs
+only on datasets with no gex; `atac` or `all` give it every atac dataset. Its metacells are measured and drawn in the
+dataset's first embedding, its first run in `runs.csv` (the atac LSI by default). The task runs as many chunks at
+once as it has CPUs (4), one thread each. Where the module differs from EpiCarousel's own code:
+
+- **The same partition of a chunk.** On the test data and on a 10,000-cell chunk of PBMC10K, the module and
+  EpiCarousel's preprocessing and walktrap give the same partition (adjusted Rand index 1), with scanpy 1.12.5 and with
+  the 1.9.8 EpiCarousel pins.
+- **Balanced chunks.** EpiCarousel cuts chunks of 10,000 cells and leaves the rest in a last one, which can be too
+  small for its PCA; the module cuts $$\lceil n / 10{,}000 \rceil$$ chunks of near-equal size.
+- **One thread per chunk.** Walktrap amplifies the rounding of the PCA and the graph: on 10,000 cells, the same chunk
+  on 1 and on 4 BLAS threads gave partitions with an adjusted Rand index of 0.79. Each chunk runs on one thread, so
+  the partition does not depend on the task's CPUs.
+- **No package.** EpiCarousel changes into its own folder, runs its chunks as shell commands and pins libraries that
+  clash on Python 3.12; the module ports its metacell step instead (MIT licence) and calls the same functions.
+- **Within labels, in the module only.** The module can chunk each group of an obs column apart (`--constrain-by`)
+  or draw the chunks at random; the pipeline keeps EpiCarousel's consecutive chunks.
+
+## On PBMC10K
+
+EpiCarousel at the defaults on the atac counts, measured and drawn on the atac LSI.
+
+{% include pbmc10k.md run="lsi" methods="epicarousel" %}
 
 ## References
 
