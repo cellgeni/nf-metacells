@@ -119,6 +119,17 @@ on the atac counts, on the atac LSI.
 
 {% include pbmc10k.md run="lsi" methods="metaq" %}
 
+Both fits ran all 300 epochs on 4 CPUs: 99 minutes on the gex counts (3,000 highly variable genes, 1.7 GB of peak
+memory) and 133 minutes on the atac counts (30,000 peaks, 7.2 GB). The same gex training took 37 minutes in an earlier
+measurement ([Cost](#how-it-works)): CPU times vary with the node's load. `--engine auto` trains on a GPU instead. On
+the gex counts all 145 codebook entries hold cells, half of them 29 to 96 cells around a median of 64, but the tails
+are long: one entry holds a single cell, and the largest, 392 cells, is 45% memory B cells and 41% classical
+monocytes. The median purity is 0.69, the lowest on the gex PCA, with 32 metacells below 0.5. Rare types lead almost
+no metacell: the 28 HSC/MPP cells spread over 20 metacells, and the 114 DC2 cells over 11, at most 82 of them in one
+of 232 cells, mostly classical monocytes; only the pDCs lead one. On the atac counts 15 of the 145 entries stay empty,
+and one takes 2,477 cells: 2,162 of the 2,579 classical monocytes and 285 of the 354 non-classical ones. The two
+partitions of the same cells barely agree (adjusted Rand index 0.09).
+
 ## References
 
 - Li, Li, Lin et al. 2025, MetaQ: fast, scalable and accurate metacell inference via single-cell quantization,

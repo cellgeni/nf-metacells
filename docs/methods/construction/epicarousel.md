@@ -77,6 +77,15 @@ EpiCarousel at the defaults on the atac counts, measured and drawn on the atac L
 
 {% include pbmc10k.md run="lsi" methods="epicarousel" %}
 
+EpiCarousel split the cells into two chunks of 5,424 and 5,425 consecutive cells, kept about 95,000 of the 111,743
+peaks in each (those open in more than 1% of the chunk's cells), and made 72 metacells in each: 144 in all, in 2.6
+minutes, with 13.9 GB of peak memory. A metacell never spans two chunks, so each type present in both is split
+between two sets of metacells. Within a chunk it cuts a walktrap dendrogram at a number of metacells, as SuperCell
+does, and sizes are as uneven: half hold 23 to 89 cells around a median of 44, the 12 above 200 cells hold 3,779,
+and the largest five are mostly naive helper T cells (the largest, 467 cells, 96%). The median purity is 0.86, above
+SEACells' 0.78 on the atac LSI; 16 metacells are below 0.5. Seven of the 28 HSC/MPP cells make a metacell of their
+own; the other 21 spread over 13 metacells.
+
 ## References
 
 - Li, Li, Sun et al. 2024, EpiCarousel: memory- and time-efficient identification of metacells for atlas-level

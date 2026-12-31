@@ -72,6 +72,17 @@ SuperCell at the defaults, on the gex PCA and on the atac LSI of the same cells.
 
 {% include pbmc10k.md run="lsi" methods="supercell" %}
 
+Both runs took under half a minute on the CPU. SuperCell cuts its walktrap dendrogram at a number of metacells (145,
+one per 75 cells), not at a size, and the cut follows the graph's communities, so sizes are very uneven. On the gex
+PCA, half the metacells hold 12 to 57 cells around a median of 27, while the ten above 200 cells hold 5,894 cells,
+more than half of all: the largest, 1,377 cells, is 92% naive helper T cells, which form one continuum in expression.
+Small distinct types get several metacells instead: the 39 plasma cells make five, the 114 DC2 cells eleven. The
+median purity is 1 because most metacells are small ones inside one type; the three below 0.5 include the third
+largest (949 cells, 44% naive and 41% effector helper T cells). On the atac LSI the tail is similar (the 12 metacells
+above 200 cells hold 4,617), the largest is 87% classical monocytes, and the median purity drops to 0.76, as
+SEACells' does, since the labels come from expression. The medians of compactness and purity count each metacell
+once, so they favour the many small metacells: read them with the sizes.
+
 ## References
 
 - Bilous, Tran, Cianciaruso et al. 2022, Metacells untangle large and complex single-cell transcriptome networks,
