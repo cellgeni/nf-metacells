@@ -22,7 +22,7 @@ Which method to run, how large to make the metacells, and how to tell from the o
 | [MC2](../methods/construction/mc2.md) | gex counts | a size and a UMI target | yes | 39–63 (148); 10% of cells left out | 37 min | no |
 | [EpiCarousel](../methods/construction/epicarousel.md) | atac counts | a number of metacells per chunk | yes | 23–89 (467) | 2.6 min | no |
 | [LSMetacell](../methods/construction/lsmetacell.md) | gex counts, within labels | a target count | never | 68–75 (112) | 21 s | no |
-| [MetaQ](../methods/construction/metaq.md) | gex or atac counts | a number of metacells | yes | 29–96 (392); atac: one of 2,477 | 1.5–2.2 h on 4 CPUs | the training, by default |
+| [MetaQ](../methods/construction/metaq.md) | gex or atac counts | a number of metacells | yes | 29–96 (392); atac: one of 2,477 | 1.6–2.2 h on 4 CPUs | the training, by default |
 
 Sizes and times are at the defaults, one metacell per 75 cells, on the CPU, on the gex PCA or counts (EpiCarousel:
 atac counts); [Construction methods](../methods/construction/index.md#on-pbmc10k) compares them.
@@ -36,7 +36,7 @@ atac counts); [Construction methods](../methods/construction/index.md#on-pbmc10k
 - **LSMetacell** also builds within labels, but evens out the metacells' total counts rather than their cell
   numbers, for profiles of equal depth. It never sees the embedding, so its metacells sit loosely in it.
 - **SuperCell** and **EpiCarousel** are fast, but their sizes have a long tail: a few metacells of hundreds of cells
-  where cells form a continuum. EpiCarousel works on ATAC counts in chunks, which bounds its memory.
+  where cells form a continuum. EpiCarousel works on ATAC counts, a chunk of cells at a time.
 - **MC2** works on gex counts with its own gene selection, and leaves out cells outside its UMI bounds and the
   outliers it finds.
 - **MetaQ** wants a GPU: on the CPU it took hours on PBMC10K, and gave the least pure metacells there.

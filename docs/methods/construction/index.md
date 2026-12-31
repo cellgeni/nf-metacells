@@ -68,16 +68,16 @@ PCA, and on the atac counts (EpiCarousel, MetaQ), on the atac LSI.
 
 {% include pbmc10k.md run="lsi" methods="epicarousel,hmetacells,metaq,seacells,supercell" compare=true %}
 
-The methods differ most in how evenly they size their metacells. The most even are LSMetacell, whose metacells grow
-to a target count (half of them hold 68 to 75 cells), hierarchical metacells under their bound (47 to 75, gex PCA) and
-MC2 (39 to 63, of the cells it keeps). SEACells and MetaQ on the gex counts spread wider, and the two that cut a
-walktrap dendrogram at a number of metacells, SuperCell and EpiCarousel, the widest: a few metacells of several
-hundred cells in the T-cell continuum, many small ones elsewhere. MetaQ on the atac counts put most monocytes into one
-metacell of 2,477 cells. On purity, the methods that build within the labels score 1 by construction, SuperCell's
-median of 1 on the gex PCA comes from its many small metacells, and MetaQ's metacells are the least pure on both
-embeddings. MC2 alone leaves cells out, 10% of them, mostly cells below its floor of 800 UMIs. The gex counts methods
-never see the PCA, so their metacells sit more loosely in it (compactness 0.35 to 0.48, against 0.28 to 0.33 for the
-embedding methods) and their dots fall less often on one of their own cells. Runtimes run from 12 seconds (SuperCell
+The methods differ most in how evenly they size their metacells. The most even are LSMetacell, whose metacells grow to a
+target count (half of them hold 68 to 75 cells), hierarchical metacells under their bound (47 to 75, gex PCA) and MC2
+(39 to 63, of the cells it keeps). SEACells (gex PCA) and MetaQ (gex counts) spread wider, and the two that cut a
+walktrap dendrogram at a number of metacells, SuperCell and EpiCarousel, have the longest tails: a few metacells of
+several hundred cells in the T-cell continuum, many small ones elsewhere. MetaQ on the atac counts put most monocytes
+into one metacell of 2,477 cells. On purity, the methods that build within the labels score 1 by construction,
+SuperCell's median of 1 on the gex PCA comes from its many small metacells, and MetaQ's metacells are the least pure on
+both embeddings. MC2 alone leaves cells out, 10% of them, mostly cells below its floor of 800 UMIs. The gex counts
+methods never see the PCA, so their metacells sit more loosely in it (compactness 0.35 to 0.48, against 0.28 to 0.33 for
+the embedding methods) and their dots fall less often on one of their own cells. Runtimes run from 12 seconds (SuperCell
 on the atac LSI) to over 2 hours (MetaQ on the atac counts, on the CPU).
 
 ## References

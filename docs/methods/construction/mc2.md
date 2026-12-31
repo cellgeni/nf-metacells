@@ -101,14 +101,14 @@ MC2 at the defaults on the gex counts, measured and drawn on the gex PCA.
 {% include pbmc10k.md run="pca" methods="mc2" %}
 
 MC2 left 1,078 cells (10%) unassigned. It excludes 1,061 before grouping: 974 with fewer than 800 UMIs (835 of them
-naive helper T cells), 12 with more than 20,000, and 75 that lose too much to the excluded genes (mitochondrial,
-MALAT1, NEAT1, XIST); 17 more are outliers it places in no metacell. Rare types lose most: 21 of the 39 plasma cells
-and 12 of the 28 HSC/MPP cells are unassigned. The 9,771 cells it kept make 176 metacells, half of them of 39 to 63
-cells around a median of 49, none above 148, from a median of 42 cells for naive helper T cells to 116 for memory B
-cells. The median purity is 0.84; 7 of the 11 metacells below 0.5 are mostly naive helper T cells. MC2 groups cells on
-its own genes, not on the PCA, so its metacells sit less tightly in the PCA than SEACells' (compactness 0.35 against
-0.32), and fewer of their dots fall on one of their own cells in the figure (17% against 59%). It took 37 minutes on
-8 CPUs, with 6.5 GB of peak memory: the slowest method here after MetaQ on the CPU.
+naive helper T cells), 12 with more than 20,000, and 75 that lose too much to the excluded genes (mitochondrial, MALAT1,
+NEAT1, XIST); 17 more are outliers it places in no metacell. Rare types lose most: 21 of the 39 plasma cells and 12 of
+the 28 HSC/MPP cells are unassigned. The 9,771 cells it kept make 176 metacells, half of them of 39 to 63 cells around a
+median of 49, none above 148; among the types with several metacells, from a median of 42 cells for naive helper T cells
+to 116 for memory B cells. The median purity is 0.84; 7 of the 11 metacells below 0.5 are mostly naive helper T cells.
+MC2 groups cells on its own genes, not on the PCA, so its metacells sit less tightly in the PCA than SEACells'
+(compactness 0.35 against 0.32), and fewer of their dots fall on one of their own cells in the figure (17% against 59%).
+It took 37 minutes on 8 CPUs, with 6.5 GB of peak memory: the slowest method here after MetaQ on the CPU.
 
 ## References
 

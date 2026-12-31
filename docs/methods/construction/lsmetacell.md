@@ -110,14 +110,14 @@ LSMetacell within the CellTypist labels at the defaults, on the gex counts, meas
 
 {% include pbmc10k.md run="pca" methods="lsmetacell" %}
 
-LSMetacell builds within the 16 CellTypist labels, so purity is 1 by construction, and its metacells are the most
-even of all the methods here: half hold 68 to 75 cells and 80% 61 to 78, around a median of 72. Each metacell takes
-cells while they bring its total count closer to its target, 75 times its label's median library size, and lands on
-it: the median metacell's count is 1.00 times its target (coefficient of variation 0.19). The smallest, 3 cells, is
-what a label has left at the end. Labels smaller than one metacell make one each: the 28 HSC/MPP, 39 plasma and 49
-pDC cells. It took 21 seconds. Candidates are drawn by their Pearson similarity on 2,000 highly variable genes, not
-by distance in the PCA, so a metacell's cells come from across its label: in the PCA, LSMetacell's metacells are the
-loosest here (compactness 0.48, against 0.33 for hierarchical metacells within the same labels), and only 8% of
+LSMetacell builds within the 16 CellTypist labels, so purity is 1 by construction, and its metacells are the most even
+of all the methods here: half hold 68 to 75 cells and 80% 61 to 78, around a median of 72. Each metacell takes cells
+while they bring its total count closer to its target, 75 times its label's median library size, and lands on it: the
+median metacell's count is 1.00 times its target (coefficient of variation 0.19). The smallest, 3 cells, is what a label
+has left at the end. Labels whose cells together hold less than one target make one metacell each: the 28 HSC/MPP, 39
+plasma and 49 pDC cells. It took 21 seconds. Candidates are drawn by their Pearson similarity on 2,000 highly variable
+genes, not by distance in the PCA, so a metacell's cells come from across its label: in the PCA, LSMetacell's metacells
+are the loosest here (compactness 0.48, against 0.33 for hierarchical metacells within the same labels), and only 8% of
 their dots fall on one of their own cells in the figure.
 
 ## References
