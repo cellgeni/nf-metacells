@@ -1,15 +1,16 @@
 nextflow.enable.types = true
 
 /*
- * nf-metacells: metacells (SEACells, hierarchical) from scRNA-seq, scATAC-seq and multiome AnnData, built on the
- * embeddings of nf-sc-embedding, which it includes as a workflow (pipelines/nf-sc-embedding, a git submodule).
+ * nf-metacells: metacells (SEACells, hierarchical, SuperCell, MC2, EpiCarousel, LSMetacell, MetaQ) from scRNA-seq,
+ * scATAC-seq and multiome AnnData, built on the embeddings of nf-sc-embedding, which it includes as a workflow
+ * (pipelines/nf-sc-embedding, a git submodule), or on the datasets' counts.
  * Design, contracts and roadmap: docs/developers/architecture.md and roadmap.md
  *
  *   STEP 1   SC_EMBEDDING   nf-sc-embedding: the datasets of the samplesheet and their embeddings (--input with
  *                           --runs, default assets/runs.yml), or the embeddings of --embeddings; each one's kNN graph
  *                           and UMAP, and each folder's slim object of embeddings
- *   STEP 2   METACELLS      the methods on each dataset's embeddings, their metrics and figures, the metacells
- *                           summed over each modality's counts, and each dataset's metacells object
+ *   STEP 2   METACELLS      the methods on each dataset's embeddings or counts, their metrics and figures, the
+ *                           metacells summed over each modality's counts, and each dataset's metacells object
  *
  * The output is laid out as nf-sc-embedding's (a folder per dataset, `dir`), so a result is also a valid
  * nf-sc-embedding result: its index/embeddings.csv starts a new run (--embeddings) without computing them again.
@@ -42,6 +43,7 @@ params {
     engine: String = 'auto'
     seacells_engine: String?
     hmetacells_engine: String?
+    metaq_engine: String?
     aggregate_engine: String?
 
     // Methods
@@ -83,6 +85,28 @@ params {
     hmetacells_method: String = 'paris'
     hmetacells_n_neighbors: Integer = 15
 
+    // SuperCell: walktrap on a kNN graph of the embedding; above supercell_approx_cells cells, on a sample of that many
+    supercell_k: Integer = 5
+    supercell_steps: Integer = 4
+    supercell_n_dims: Integer?
+    supercell_approx_cells: Integer = 100000
+
+    // MC2 (Metacell-2), on the gex counts
+    mc2_target_umis: Integer = 160000
+    mc2_min_cell_umis: Integer = 800
+    mc2_max_cell_umis: Integer = 20000
+
+    // EpiCarousel, on the atac counts, in chunks of consecutive cells
+    epicarousel_chunk_size: Integer = 10000
+
+    // LSMetacell, on the gex counts within each --constrain_by group
+    lsmetacell_n_top_genes: Integer = 2000
+    lsmetacell_max_group: Integer = 20000
+
+    // MetaQ, on the gex or atac counts
+    metaq_train_epoch: Integer = 300
+    metaq_batch_size: Integer = 512
+
     // --help, --help <param>, --helpFull
     help: String?
     helpFull: Boolean = false
@@ -103,6 +127,9 @@ workflow {
     def methods = params.methods.tokenize(',')
     if ('hmetacells' in methods && !(params.hmetacells_n_min && params.hmetacells_n_max && params.constrain_by)) {
         error('hmetacells needs --hmetacells_n_min, --hmetacells_n_max and --constrain_by (the obs column to build metacells within)')
+    }
+    if ('lsmetacell' in methods && !params.constrain_by) {
+        error('lsmetacell needs --constrain_by (the obs column to build metacells within)')
     }
     if (params.embeddings != null && (params.input != null || params.runs != null)) {
         error('--embeddings starts from existing embeddings, so it takes neither --input nor --runs')
@@ -148,12 +175,14 @@ workflow {
         assemble: false
     ))
 
-    // STEP 2: the metacells. SEACells' sparse backend has no GPU path, so `auto` keeps it on the CPU.
+    // STEP 2: the metacells. SEACells' sparse backend has no GPU path, so `auto` keeps it on the CPU. The run names,
+    // in the order of runs.csv, pick each counts membership's reference space.
     def seacells_engine = params.seacells_engine ?: params.engine
     run = METACELLS(
-        emb.datasets, emb.embeddings, emb.master, methods, params.membership_modality,
+        emb.datasets, emb.embeddings, emb.master, emb.runs.map { r -> r.run }, methods, params.membership_modality,
         [seacells: params.seacells_use_sparse && seacells_engine == 'auto' ? 'cpu' : seacells_engine,
          hmetacells: params.hmetacells_engine ?: params.engine,
+         metaq: params.metaq_engine ?: params.engine,
          aggregate: params.aggregate_engine ?: params.engine],
         [n_metacells: params.seacells_n_metacells ?: 0, metacell_size: params.metacell_size,
          gpu_cells: params.seacells_gpu_cells],
@@ -199,7 +228,8 @@ workflow {
 
 // OUTPUTS: as nf-sc-embedding's, a folder per dataset (`dir`, e.g. samples/S1 for S1.gex, or for the shared cells of
 // a multiome sample both S1.shared.gex and S1.shared.atac), and index files in index/. A method run's files go in
-// <dir>/metacells/<run>.<method>/, e.g. samples/S1/metacells/pca.seacells/.
+// <dir>/metacells/<run>.<method>/, e.g. samples/S1/metacells/pca.seacells/, or for a method run on a dataset's counts
+// samples/S1/metacells/gex_counts.mc2/.
 output {
     // index/datasets.csv, and each dataset's metacells object, <dir>/S1.gex.metacells.h5ad, or else its counts object,
     // <dir>/S1.gex.h5ad; and its summary, <dir>/S1.gex.inspect.json
@@ -303,8 +333,8 @@ def helpBefore() -> String {
     =============
     nf-metacells
     =============
-    Metacells (SEACells, hierarchical) from scRNA-seq, scATAC-seq and multiome AnnData, on embeddings from
-    nf-sc-embedding.
+    Metacells (SEACells, hierarchical, SuperCell, MC2, EpiCarousel, LSMetacell, MetaQ) from scRNA-seq, scATAC-seq
+    and multiome AnnData, on embeddings from nf-sc-embedding or on the counts.
 
     == samplesheet (comma-separated; nf-sc-embedding's) ==
     id,dataset,gex,atac,metadata,split_by
