@@ -62,7 +62,9 @@ module load cellgen/nextflow/26.10.7 cellgen/nf-test cellgen/uv
 - Every channel item has a unique `id`, built on nf-sc-embedding's dataset id (`<name>.<modality>`, or
   `<name>.shared.<modality>`): `<dataset>.<run>` for a space, `.<method>` for a membership, `.<modality>` for an
   aggregated object. Joins across items use `dataset` or `dir` (a dataset's folder; a shared multiome folder holds
-  two datasets of the same cells).
+  two datasets of the same cells). Counts methods (MC2, EpiCarousel, LSMetacell, MetaQ) take the run
+  `<modality>_counts` (`S1.gex.gex_counts.mc2`): run names are unique across modalities in nf-sc-embedding, and
+  `gex_counts`/`atac_counts` are reserved (`unreserved` in `workflows/metacells.nf`).
 - One output field per processing step, written as one `.h5ad|.zarr` object (scio 2.0 has no raw or slim mode).
 - GPU: modules branch on `task.accelerator` (container + `--gpu` flag) and never set it. GPU-capable processes
   carry `label 'process_gpu'` and take `meta: Record?`. The workflow resolves each method's engine (`--engine`,
