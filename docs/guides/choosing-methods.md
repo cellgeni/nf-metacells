@@ -14,28 +14,41 @@ Which method to run, how large to make the metacells, and how to tell from the o
 
 ## Methods
 
-| | [SEACells](../methods/construction/seacells.md) | [Hierarchical metacells](../methods/construction/hmetacells.md) |
-|---|---|---|
-| Needs | an embedding | an embedding and a label column (`--constrain_by`) |
-| Size set by | a number of metacells (`--metacell_size` cells each, or `--seacells_n_metacells`) | a largest size (`--hmetacells_n_max`) |
-| Crosses labels | yes, if the cells are alike | never |
-| Sizes | uneven: on PBMC10K, 20 to 154 cells for 80% of them at 75 per metacell | even: on PBMC10K, 45 to 76 cells for half of them under a bound of 100 |
-| Cost | grows as cells³ at a fixed size: minutes at 10,000 cells, hours from 100,000 | seconds to minutes, per label |
-| GPU | the fit, from 100,000 cells under `auto` | the kNN graphs |
+| Method | Runs on | Size set by | Crosses labels | Sizes on PBMC10K: middle half (largest) | Time on PBMC10K | GPU |
+|---|---|---|---|---|---|---|
+| [SEACells](../methods/construction/seacells.md) | an embedding | a number of metacells | yes | 35–109 cells (233) | 5 min | the fit, from 100,000 cells under `auto` |
+| [Hierarchical metacells](../methods/construction/hmetacells.md) | an embedding, within labels | a largest size | never | 47–75 (100) | under 1.5 min | the kNN graphs |
+| [SuperCell](../methods/construction/supercell.md) | an embedding | a number of metacells | yes | 12–57 (1,377) | under 30 s | no |
+| [MC2](../methods/construction/mc2.md) | gex counts | a size and a UMI target | yes | 39–63 (148); 10% of cells left out | 37 min | no |
+| [EpiCarousel](../methods/construction/epicarousel.md) | atac counts | a number of metacells per chunk | yes | 23–89 (467) | 2.6 min | no |
+| [LSMetacell](../methods/construction/lsmetacell.md) | gex counts, within labels | a target count | never | 68–75 (112) | 21 s | no |
+| [MetaQ](../methods/construction/metaq.md) | gex or atac counts | a number of metacells | yes | 29–96 (392); atac: one of 2,477 | 1.6–2.2 h on 4 CPUs | the training, by default |
+
+Sizes and times are at the defaults, one metacell per 75 cells, on the CPU, on the gex PCA or counts (EpiCarousel:
+atac counts); [Construction methods](../methods/construction/index.md#on-pbmc10k) compares them.
 
 - **SEACells** is the general method: no labels needed, metacells spread over all cell states, rare ones included,
-  and every cell assigned. It is the default (`--methods seacells`).
+  and every cell assigned. It is the default (`--methods seacells`). Its cost grows as cells³ at a fixed size:
+  minutes at 10,000 cells, hours from 100,000.
 - **Hierarchical metacells** fit annotated data, when metacells must not mix labels, as for differential expression
   between cell types, or when SEACells is too slow. Their quality depends on the labels: errors in them become errors
   in the metacells.
-- **Both** (`--methods seacells,hmetacells`) cost little extra and give two partitions of each embedding, scored and
-  drawn side by side.
+- **LSMetacell** also builds within labels, but evens out the metacells' total counts rather than their cell
+  numbers, for profiles of equal depth. It never sees the embedding, so its metacells sit loosely in it.
+- **SuperCell** and **EpiCarousel** are fast, but their sizes have a long tail: a few metacells of hundreds of cells
+  where cells form a continuum. EpiCarousel works on ATAC counts, a chunk of cells at a time.
+- **MC2** works on gex counts with its own gene selection, and leaves out cells outside its UMI bounds and the
+  outliers it finds.
+- **MetaQ** wants a GPU: on the CPU it took hours on PBMC10K, and gave the least pure metacells there.
+- **Several** (`--methods seacells,hmetacells,…`) give one partition each, scored and drawn side by side: a counts
+  method's metacells are drawn in its dataset's first space.
 
 ## Sizes
 
-`--metacell_size` (default 75) sets SEACells' granularity: $$n / 75$$ metacells for $$n$$ cells. Hierarchical
-metacells take a bound instead: `--hmetacells_n_max` of 1.5 to 2 times the median size you want gives metacells near
-it, and `--hmetacells_n_min` reports the ones far below it.
+`--metacell_size` (default 75) sets every method's granularity, in the method's own unit: $$n / 75$$ metacells for
+$$n$$ cells (SEACells, SuperCell, MetaQ, and EpiCarousel per chunk), MC2's target size, and LSMetacell's target count
+of 75 times a label's median library size. Hierarchical metacells take a bound instead: `--hmetacells_n_max` of 1.5
+to 2 times the median size you want gives metacells near it, and `--hmetacells_n_min` reports the ones far below it.
 
 - **Smaller metacells** (20–50 cells) keep rare and transitional states apart but sum fewer counts, so their profiles
   are noisier. Choose them for rare populations and trajectories.
@@ -47,14 +60,14 @@ it, and `--hmetacells_n_min` reports the ones far below it.
 
 ## Building within labels
 
-`--constrain_by <column>` names the obs column hierarchical metacells are built within: cell types, or cell types
-crossed with samples (a column you make, such as `celltype_donor`) when metacells should not pool donors. A cell with
-no value in the column is left unassigned. The labels can come with the inputs, or through the samplesheet's
-`metadata` CSV.
+`--constrain_by <column>` names the obs column hierarchical metacells and LSMetacell are built within: cell types,
+or cell types crossed with samples (a column you make, such as `celltype_donor`) when metacells should not pool
+donors. A cell with no value in the column is left unassigned. The labels can come with the inputs, or through the
+samplesheet's `metadata` CSV.
 
 `--label_key` (default `celltype`) is separate: the column the figures are coloured by, the evaluation's purity is
 measured against, and the aggregates carry by majority vote. Purity against `--constrain_by` is 1 by construction, so
-for hierarchical metacells set `--label_key` to another, finer column if you have one.
+for hierarchical metacells and LSMetacell set `--label_key` to another, finer column if you have one.
 
 ## Reading the scores
 

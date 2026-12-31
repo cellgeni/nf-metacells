@@ -78,11 +78,11 @@ one closer to its average in the embedding. Such a metacell is worth a look eith
 
 The same SEACells and hierarchical metacells of the gex PCA, placed three ways:
 
-{% include pbmc10k.md run="pca" methods="seacells,hmetacells" compare=true placement="mean" %}
+{% include pbmc10k.md run="pca" methods="seacells,hmetacells" placement="mean" %}
 
-{% include pbmc10k.md run="pca" methods="seacells,hmetacells" compare=true placement="knn" %}
+{% include pbmc10k.md run="pca" methods="seacells,hmetacells" placement="knn" %}
 
-{% include pbmc10k.md run="pca" methods="seacells,hmetacells" compare=true placement="transform" %}
+{% include pbmc10k.md run="pca" methods="seacells,hmetacells" placement="transform" %}
 
 {% assign umap = site.data.pbmc10k.runs.pca.placement %}
 The three placements differ at the edges. The 28 HSC/MPP cells form a small island between the T cells and the
@@ -98,14 +98,14 @@ metacells of the same type, which is expected where many metacells share one den
 
 The same metacells on the t-SNE that the figure task computes from the gex PCA, placed by `mean` and by `knn`:
 
-{% include pbmc10k.md run="pca" methods="seacells,hmetacells" compare=true layout="tsne" placement="mean" %}
+{% include pbmc10k.md run="pca" methods="seacells,hmetacells" layout="tsne" placement="mean" %}
 
-{% include pbmc10k.md run="pca" methods="seacells,hmetacells" compare=true layout="tsne" placement="knn" %}
+{% include pbmc10k.md run="pca" methods="seacells,hmetacells" layout="tsne" placement="knn" %}
 
 {% assign tsne = site.data.pbmc10k.runs.pca.tsne.placement %}
 {% assign took = site.data.pbmc10k.runs.pca.plot_runtime_s %}
 The t-SNE draws the types as separate islands with empty space between them, so `mean` does worse where a
-metacell's cells lie on two islands: SEACells' metacells of the HSC/MPP, plasma, naive B and pDC cells, and a
+metacell's cells lie on two islands: SEACells' metacells of the HSC/MPP, plasma and naive B cells, and a
 hierarchical NK metacell, sit in the gaps, while `knn` keeps every dot on its cells. Dense regions are spread out, so
 more dots lie closest to one of their own cells than on the UMAP: {{ tsne.seacells.mean.on_own | times: 100 | round }}%
 (`mean`) and {{ tsne.seacells.knn.on_own | times: 100 | round }}% (`knn`) for SEACells,

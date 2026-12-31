@@ -37,10 +37,10 @@ The samplesheet and runs sheet, or the embeddings sheet, and where the results g
 
 | Parameter | Default | Values | Description |
 |---|---|---|---|
-| `--methods` | `seacells` | string | Metacell methods to run, comma-separated: seacells, hmetacells. |
-| `--membership_modality` | `gex` | `gex`, `atac`, `all` | Modality whose embeddings the methods run on: gex, atac, or all of them. A dataset name without that modality uses the one it has. With a multiome dataset's shared cells (--multiome_mode shared, the default), the memberships label the cells of both modalities, and each is summed over both modalities' counts. |
-| `--metacell_size` | `75` | integer | Target number of cells per metacell (SEACells, unless --seacells_n_metacells is set). |
-| `--constrain_by` |  | string | obs column to build metacells within, e.g. cell types (required by hmetacells). |
+| `--methods` | `seacells` | string | Metacell methods to run, comma-separated: seacells, hmetacells, supercell (on an embedding); mc2, epicarousel, lsmetacell, metaq (on the counts). The embedding methods run on each basis space; the counts methods on each basis dataset of a modality they take (mc2 and lsmetacell: gex; epicarousel: atac; metaq: both), under the run gex_counts or atac_counts, and are measured and drawn in the dataset's first space. |
+| `--membership_modality` | `gex` | `gex`, `atac`, `all` | Modality whose embeddings and counts the methods run on: gex, atac, or all of them. A dataset name without that modality uses the one it has. With a multiome dataset's shared cells (--multiome_mode shared, the default), the memberships label the cells of both modalities, and each is summed over both modalities' counts. |
+| `--metacell_size` | `75` | integer | Target number of cells per metacell (SEACells, unless --seacells_n_metacells is set; SuperCell's and EpiCarousel's graining level; MC2's and MetaQ's target size; LSMetacell's target library in median libraries of its group). |
+| `--constrain_by` |  | string | obs column to build metacells within, e.g. cell types (required by hmetacells and lsmetacell). |
 | `--seed` | `0` | integer | Random seed of the methods, the figures and nf-sc-embedding's embeddings and UMAPs. |
 | `--plot` | `true` | boolean | Draw every method's metacells on the 2-D layouts of the embedding they ran on (--lowdim), coloured by --label_key. One figure per method, plus a side-by-side comparison when several methods ran, in `<dir>/plots/umap/` and `<dir>/plots/tsne/`, named after the run. |
 | `--lowdim` | `umap,tsne` | `umap`, `tsne`, both comma-separated, or `none` | The 2-D layouts of each embedding. The figures draw on them. nf-sc-embedding computes the UMAPs, and leaves them out without `umap`. The t-SNE is computed by the figure task from the embedding (scikit-learn's Barnes-Hut t-SNE, perplexity 30, PCA initialisation), until nf-sc-embedding draws one; it takes about a minute at 10,000 cells and grows faster than the cells. |
@@ -78,13 +78,51 @@ The samplesheet and runs sheet, or the embeddings sheet, and where the results g
 | `--hmetacells_method` | `paris` | `paris`, `louvain` | Hierarchy the balanced cut makes metacells from. paris merges cells two at a time by similarity, so the cut follows the kNN graph. louvain returns each Louvain community as a chain of cells in no particular order, which the cut breaks into fragments: keep it only to reproduce earlier results. |
 | `--hmetacells_n_neighbors` | `15` | integer | Number of neighbours of the kNN graph. |
 
+## SuperCell
+
+| Parameter | Default | Values | Description |
+|---|---|---|---|
+| `--supercell_k` | `5` | integer | Neighbours per cell in the kNN graph, the cell itself included. |
+| `--supercell_steps` | `4` | integer | Length of walktrap's random walks. |
+| `--supercell_n_dims` |  | integer | Use the first n columns of the embedding (default: all). |
+| `--supercell_approx_cells` | `100000` | integer | Above this many cells, run walktrap on a seeded sample of that many and give every other cell the metacell of its nearest sampled cell (0: never). SuperCell's approximation. Walktrap's cost grows faster than the cells: the full graph of 100,000 cells takes about 4 minutes and 3 GB. |
+
+## MC2 (Metacell-2)
+
+| Parameter | Default | Values | Description |
+|---|---|---|---|
+| `--mc2_target_umis` | `160000` | integer | Target total UMIs per metacell. |
+| `--mc2_min_cell_umis` | `800` | integer | Exclude cells with fewer UMIs (left unassigned). MC2's vignette value. Nuclei and small cells can fall under it: lower it for single-nucleus data. |
+| `--mc2_max_cell_umis` | `20000` | integer | Exclude cells with more UMIs (left unassigned). |
+
+## EpiCarousel
+
+| Parameter | Default | Values | Description |
+|---|---|---|---|
+| `--epicarousel_chunk_size` | `10000` | integer | Cells per chunk: the cells are cut into balanced chunks of consecutive cells, each processed on its own. |
+
+## LSMetacell
+
+| Parameter | Default | Values | Description |
+|---|---|---|---|
+| `--lsmetacell_n_top_genes` | `2000` | integer | Highly variable genes of each group the similarity is computed on (0: all). |
+| `--lsmetacell_max_group` | `20000` | integer | Largest --constrain_by group, in cells: a group's dense similarity matrix takes 4 bytes per pair of cells (1.6 GB at 20,000). |
+
+## MetaQ
+
+| Parameter | Default | Values | Description |
+|---|---|---|---|
+| `--metaq_train_epoch` | `300` | integer | Maximum training epochs. |
+| `--metaq_batch_size` | `512` | integer | Cells per mini-batch. |
+
 ## Compute engine
 
 | Parameter | Default | Values | Description |
 |---|---|---|---|
-| `--engine` | `auto` | `cpu`, `gpu`, `auto` | Where GPU-capable steps run: cpu, gpu, or auto (per step, the measured winner). For nf-sc-embedding's steps, auto puts lsi, spectral, neighbors and umap on the GPU and pca on the CPU. For the methods, auto puts hmetacells on the GPU, SEACells from --seacells_gpu_cells, and the aggregation on the CPU. --seacells_engine, --hmetacells_engine and --aggregate_engine override it. GPU steps need an A100 or H100 (CUDA 12). |
+| `--engine` | `auto` | `cpu`, `gpu`, `auto` | Where GPU-capable steps run: cpu, gpu, or auto (per step, the measured winner). For nf-sc-embedding's steps, auto puts lsi, spectral, neighbors and umap on the GPU and pca on the CPU. For the methods, auto puts hmetacells and MetaQ on the GPU, SEACells from --seacells_gpu_cells, and the aggregation on the CPU; SuperCell, MC2, EpiCarousel and LSMetacell run on the CPU only. --seacells_engine, --hmetacells_engine, --metaq_engine and --aggregate_engine override it. GPU steps need an A100 or H100 (CUDA 12). |
 | `--seacells_engine` |  | `cpu`, `gpu`, `auto` | Engine of SEACells, overriding --engine. |
 | `--hmetacells_engine` |  | `cpu`, `gpu`, `auto` | Engine of hmetacells (its kNN graph), overriding --engine. |
+| `--metaq_engine` |  | `cpu`, `gpu`, `auto` | Engine of MetaQ, overriding --engine (auto: the GPU). |
 | `--aggregate_engine` |  | `cpu`, `gpu`, `auto` | Engine of the aggregation, overriding --engine. |
 
 ## Sanger farm (-profile sanger)

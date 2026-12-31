@@ -22,6 +22,8 @@ parameter overrides it:
 |---|---|---|---|---|
 | SEACells | `--seacells_engine` | GPU from `--seacells_gpu_cells` | the module's Frank-Wolfe updates, numba | the same updates, CuPy, float64 |
 | Hierarchical metacells | `--hmetacells_engine` | GPU | scanpy kNN graphs | rapids-singlecell kNN graphs (exact) |
+| MetaQ | `--metaq_engine` | GPU | PyTorch on 4 threads (37 min at 10,849 cells) | PyTorch on CUDA 12.4 (1.6 min on an A100); a different partition from the CPU's |
+| SuperCell, MC2, EpiCarousel, LSMetacell | none | CPU | igraph, metacells, scanpy, NumPy | |
 | Aggregation | `--aggregate_engine` | CPU | SciPy sparse products | rapids-singlecell `get.aggregate` |
 | Evaluation, figures, assembly | none | CPU | NumPy, scikit-learn, matplotlib | |
 

@@ -113,8 +113,9 @@
         "methods": {
           "type": "string",
           "default": "seacells",
-          "pattern": "^(seacells|hmetacells)(,(seacells|hmetacells))*$",
-          "description": "Metacell methods to run, comma-separated: seacells, hmetacells."
+          "pattern": "^(seacells|hmetacells|supercell|mc2|epicarousel|lsmetacell|metaq)(,(seacells|hmetacells|supercell|mc2|epicarousel|lsmetacell|metaq))*$",
+          "description": "Metacell methods to run, comma-separated: seacells, hmetacells, supercell (on an embedding); mc2, epicarousel, lsmetacell, metaq (on the counts).",
+          "help_text": "The embedding methods run on each basis space; the counts methods on each basis dataset of a modality they take (mc2 and lsmetacell: gex; epicarousel: atac; metaq: both), under the run gex_counts or atac_counts, and are measured and drawn in the dataset's first space."
         },
         "membership_modality": {
           "type": "string",
@@ -124,18 +125,18 @@
             "atac",
             "all"
           ],
-          "description": "Modality whose embeddings the methods run on: gex, atac, or all of them.",
+          "description": "Modality whose embeddings and counts the methods run on: gex, atac, or all of them.",
           "help_text": "A dataset name without that modality uses the one it has. With a multiome dataset's shared cells (--multiome_mode shared, the default), the memberships label the cells of both modalities, and each is summed over both modalities' counts."
         },
         "metacell_size": {
           "type": "integer",
           "default": 75,
           "minimum": 1,
-          "description": "Target number of cells per metacell (SEACells, unless --seacells_n_metacells is set)."
+          "description": "Target number of cells per metacell (SEACells, unless --seacells_n_metacells is set; SuperCell's and EpiCarousel's graining level; MC2's and MetaQ's target size; LSMetacell's target library in median libraries of its group)."
         },
         "constrain_by": {
           "type": "string",
-          "description": "obs column to build metacells within, e.g. cell types (required by hmetacells)."
+          "description": "obs column to build metacells within, e.g. cell types (required by hmetacells and lsmetacell)."
         },
         "seed": {
           "type": "integer",
@@ -158,7 +159,11 @@
         "plot_placement": {
           "type": "string",
           "default": "knn",
-          "enum": ["mean", "knn", "transform"],
+          "enum": [
+            "mean",
+            "knn",
+            "transform"
+          ],
           "description": "Where the figures put each metacell: the median position of the 10 cells nearest its centroid in the embedding (`knn`), the mean position of its cells (`mean`), or, on a UMAP, its centroid placed by UMAP's transform (a t-SNE uses `knn` instead).",
           "help_text": "A metacell's centroid is the mean of its cells in the embedding the methods ran on. `mean` (as SEACells' plot_2D) can put a metacell whose cells lie in separate parts of the layout between them, away from every cell; `knn` (Kobak and Berens, 2019) and `transform` (umap-learn) put it among the cells nearest its centroid. `transform` adds a minute or two to each figure task."
         },
@@ -295,6 +300,114 @@
         }
       }
     },
+    "supercell_options": {
+      "title": "SuperCell",
+      "type": "object",
+      "fa_icon": "fas fa-project-diagram",
+      "properties": {
+        "supercell_k": {
+          "type": "integer",
+          "default": 5,
+          "minimum": 2,
+          "description": "Neighbours per cell in the kNN graph, the cell itself included."
+        },
+        "supercell_steps": {
+          "type": "integer",
+          "default": 4,
+          "minimum": 1,
+          "description": "Length of walktrap's random walks."
+        },
+        "supercell_n_dims": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Use the first n columns of the embedding (default: all)."
+        },
+        "supercell_approx_cells": {
+          "type": "integer",
+          "default": 100000,
+          "minimum": 0,
+          "description": "Above this many cells, run walktrap on a seeded sample of that many and give every other cell the metacell of its nearest sampled cell (0: never).",
+          "help_text": "SuperCell's approximation. Walktrap's cost grows faster than the cells: the full graph of 100,000 cells takes about 4 minutes and 3 GB."
+        }
+      }
+    },
+    "mc2_options": {
+      "title": "MC2 (Metacell-2)",
+      "type": "object",
+      "fa_icon": "fas fa-th",
+      "properties": {
+        "mc2_target_umis": {
+          "type": "integer",
+          "default": 160000,
+          "minimum": 1,
+          "description": "Target total UMIs per metacell."
+        },
+        "mc2_min_cell_umis": {
+          "type": "integer",
+          "default": 800,
+          "minimum": 0,
+          "description": "Exclude cells with fewer UMIs (left unassigned).",
+          "help_text": "MC2's vignette value. Nuclei and small cells can fall under it: lower it for single-nucleus data."
+        },
+        "mc2_max_cell_umis": {
+          "type": "integer",
+          "default": 20000,
+          "minimum": 1,
+          "description": "Exclude cells with more UMIs (left unassigned)."
+        }
+      }
+    },
+    "epicarousel_options": {
+      "title": "EpiCarousel",
+      "type": "object",
+      "fa_icon": "fas fa-layer-group",
+      "properties": {
+        "epicarousel_chunk_size": {
+          "type": "integer",
+          "default": 10000,
+          "minimum": 2,
+          "description": "Cells per chunk: the cells are cut into balanced chunks of consecutive cells, each processed on its own."
+        }
+      }
+    },
+    "lsmetacell_options": {
+      "title": "LSMetacell",
+      "type": "object",
+      "fa_icon": "fas fa-balance-scale",
+      "properties": {
+        "lsmetacell_n_top_genes": {
+          "type": "integer",
+          "default": 2000,
+          "minimum": 0,
+          "description": "Highly variable genes of each group the similarity is computed on (0: all)."
+        },
+        "lsmetacell_max_group": {
+          "type": "integer",
+          "default": 20000,
+          "minimum": 2,
+          "description": "Largest --constrain_by group, in cells: a group's dense similarity matrix takes 4 bytes per pair of cells (1.6 GB at 20,000)."
+        }
+      }
+    },
+    "metaq_options": {
+      "title": "MetaQ",
+      "type": "object",
+      "fa_icon": "fas fa-cubes",
+      "properties": {
+        "metaq_train_epoch": {
+          "type": "integer",
+          "default": 300,
+          "minimum": 1,
+          "description": "Maximum training epochs."
+        },
+        "metaq_batch_size": {
+          "type": "integer",
+          "default": 512,
+          "minimum": 1,
+          "description": "Cells per mini-batch."
+        }
+      }
+    },
     "engine_options": {
       "title": "Compute engine",
       "type": "object",
@@ -308,7 +421,7 @@
             "auto"
           ],
           "description": "Where GPU-capable steps run: cpu, gpu, or auto (per step, the measured winner).",
-          "help_text": "For nf-sc-embedding's steps, auto puts lsi, spectral, neighbors and umap on the GPU and pca on the CPU. For the methods, auto puts hmetacells on the GPU, SEACells from --seacells_gpu_cells, and the aggregation on the CPU. --seacells_engine, --hmetacells_engine and --aggregate_engine override it. GPU steps need an A100 or H100 (CUDA 12)."
+          "help_text": "For nf-sc-embedding's steps, auto puts lsi, spectral, neighbors and umap on the GPU and pca on the CPU. For the methods, auto puts hmetacells and MetaQ on the GPU, SEACells from --seacells_gpu_cells, and the aggregation on the CPU; SuperCell, MC2, EpiCarousel and LSMetacell run on the CPU only. --seacells_engine, --hmetacells_engine, --metaq_engine and --aggregate_engine override it. GPU steps need an A100 or H100 (CUDA 12)."
         },
         "seacells_engine": {
           "type": "string",
@@ -327,6 +440,15 @@
             "auto"
           ],
           "description": "Engine of hmetacells (its kNN graph), overriding --engine."
+        },
+        "metaq_engine": {
+          "type": "string",
+          "enum": [
+            "cpu",
+            "gpu",
+            "auto"
+          ],
+          "description": "Engine of MetaQ, overriding --engine (auto: the GPU)."
         },
         "aggregate_engine": {
           "type": "string",
@@ -396,6 +518,21 @@
     },
     {
       "$ref": "#/$defs/hmetacells_options"
+    },
+    {
+      "$ref": "#/$defs/supercell_options"
+    },
+    {
+      "$ref": "#/$defs/mc2_options"
+    },
+    {
+      "$ref": "#/$defs/epicarousel_options"
+    },
+    {
+      "$ref": "#/$defs/lsmetacell_options"
+    },
+    {
+      "$ref": "#/$defs/metaq_options"
     },
     {
       "$ref": "#/$defs/engine_options"
