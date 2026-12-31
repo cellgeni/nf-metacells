@@ -19,6 +19,21 @@ for now: a breaking change bumps the minor version, anything else the patch. Mod
   computed by the figure task (scikit-learn's Barnes-Hut t-SNE of the embedding, perplexity 30, PCA initialisation,
   seeded) until nf-sc-embedding draws one. `--plot_placement transform` stays a UMAP placement: t-SNE figures use
   `knn` then.
+- **Five construction methods** (`--methods`):
+  - `supercell` runs on an embedding, as SEACells and hmetacells do. It is a Python port of SuperCell that gives the
+    R package's partition. Above `--supercell_approx_cells` cells (default 100,000) it uses SuperCell's
+    approximation.
+  - `mc2` (Metacell-2, gex), `epicarousel` (atac), `lsmetacell` (gex, within `--constrain_by` groups) and `metaq` (gex
+    or atac; CPU or GPU, `--metaq_engine`, `auto` uses the GPU) run on a dataset's counts.
+  - A membership built on counts takes the run `gex_counts` or `atac_counts`:
+    `<dir>/metacells/gex_counts.mc2/`, column `gex_counts_mc2` in the metacells object. Both names are reserved in
+    runs sheets.
+  - It is measured and drawn in its dataset's first space (the order of `runs.csv`), next to the other methods.
+  - A counts method runs on the datasets of `--membership_modality` that are of a modality it takes. Otherwise it
+    warns and does not run.
+  - Each method's settings are `supercell_*`, `mc2_*`, `epicarousel_*`, `lsmetacell_*` and `metaq_*`. The modules
+    are `cellgeni/supercell`, `mc2`, `epicarousel`, `lsmetacell` and `metaq`, at 0.1.0 and not yet published.
+  - The test profiles run every method, and `test_multiome` now builds memberships on both modalities.
 - **Docs:** [Visualisation](https://cellgeni.github.io/nf-metacells/methods/visualisation/) describes both layouts and
   shows PBMC10K's metacells on a t-SNE. The PBMC10K figures and numbers come from a new run, whose gex PCA differs
   from the last one's in float rounding only, enough to shift SEACells and hierarchical metacells slightly.
