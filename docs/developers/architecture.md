@@ -37,10 +37,13 @@ from its output: it builds, scores, sums and assembles metacells.
  ├─ EMBED      nf-sc-embedding         ingest → datasets → runs (pca, lsi, …) → UMAP per run          CPU|GPU
  ├─ SPACES     one per dataset × run   the object holding the embedding (slim, or the shared folder's
  │                                     dataset object), its key and its UMAP key
- ├─ CONSTRUCT  one task per method ×   SEACELLS, HMETACELLS (more to come)                            CPU|GPU
- │             basis space             → each emits a membership table and nothing else is required
- ├─ EVALUATE   per membership          size, coverage, compactness, separation, purity                CPU
- ├─ PLOT       per space (--plot)      every method's metacells on the run's UMAP                     CPU
+ ├─ CONSTRUCT  one task per method ×   SEACELLS, HMETACELLS, SUPERCELL on the space                   CPU|GPU
+ │             basis space, or per     MC2, EPICAROUSEL, LSMETACELL, METAQ on the dataset's counts
+ │             counts method × basis   (run <modality>_counts)
+ │             dataset                 → each emits a membership table and nothing else is required
+ ├─ EVALUATE   per membership          size, coverage, compactness, separation, purity, in its space   CPU
+ │                                     (a counts membership: its dataset's reference space)
+ ├─ PLOT       per space (--plot)      every method's metacells on the run's UMAP and t-SNE           CPU
  ├─ AGGREGATE  method-agnostic         membership × each counts dataset of its folder → AnnData       CPU|GPU
  └─ ASSEMBLE   on by default           counts + the folder's embeddings + one column per membership    CPU
 ```
@@ -50,6 +53,16 @@ from its output: it builds, scores, sums and assembles metacells.
   `<name>.shared.atac` in one folder, with the same cells in the same order.
 - **Basis.** Memberships are built on the spaces of each dataset name's `--membership_modality` (default gex; `all`
   uses every space). A name without that modality uses its other one, so an ATAC-only sample still gets metacells.
+  The counts methods take the datasets by the same rule, each only those of a modality it takes (MC2 and LSMetacell
+  gex, EpiCarousel atac, MetaQ both); a requested one with none gets a warning.
+- **Counts memberships.** A counts method's membership has the run `<modality>_counts` (`gex_counts`,
+  `atac_counts`), so ids, folders and columns work as for a space (`S1.gex.gex_counts.mc2`,
+  `metacells/gex_counts.mc2/`, `gex_counts_mc2`). nf-sc-embedding's run names are unique across modalities, and
+  these are too: MetaQ on both modalities of a shared folder gives two memberships. Both names are reserved, and a
+  runs sheet that uses one fails. The method task starts as soon as its dataset exists; once every space is known,
+  the membership is placed in its dataset's reference space, its first run in `runs.csv` order (a dataset with no
+  run of its own takes its folder's first), where it is measured and drawn. The evaluation release will measure
+  every membership in each modality's reference space (`--eval_reference`).
 - **Aggregation** sums each membership over every counts dataset of its folder (`--aggregate_modalities all`), so
   paired multiome cells are pooled consistently; `membership` sums its own dataset only, `none` skips the step.
 - A pooled dataset's embedding is never sliced per sample: a dataset is the unit everything runs on.
@@ -87,6 +100,11 @@ registry.nextflow.io.
 |---|---|---|---|---|
 | seacells | 0.1.0 | SEACells' model with a faster Frank-Wolfe step (same result) | the same updates in float64 on CuPy | `membership` |
 | hmetacells | 0.1.0 | per-group kNN + Paris hierarchy (sknetwork), balanced cut | per-group kNN on GPU | `membership` |
+| supercell | 0.1.0 | kNN graph + walktrap (igraph), cut at n / γ; seeded sample above `--approx-n` | – | `membership` |
+| mc2 | 0.1.0 | metacells 0.9.5 `divide_and_conquer_pipeline` on the UMI counts | – | `membership` |
+| epicarousel | 0.1.0 | per chunk: binarise, TF-IDF, PCA, kNN, walktrap (one thread per chunk) | – | `membership` |
+| lsmetacell | 0.1.0 | per group: library-size-stabilised growth on HVG similarities | – | `membership` |
+| metaq | 0.1.0 | MetaQ's quantised autoencoder (vendored at 9289d5d) on torch CPU | the same on CUDA | `membership` |
 | scanpy/aggregate | 0.1.0 | indicator matrix × counts (scipy, sparse stays sparse) | `rsc.get.aggregate` (sparse output) | `metacells` |
 | metacells/evaluate | 0.1.0 | QC metrics | – | `metrics` |
 | metacells/plot | 0.1.0 | metacells on the run's UMAP (or one computed from the embedding): at their cells' mean, their centroid's nearest cells' median, or by UMAP transform | – | `plots` |
@@ -108,8 +126,8 @@ record DatasetResult { DatasetRow's fields; copy?; metacells? }                 
 ```
 
 - Every channel item has a unique `id`, built from nf-sc-embedding's dataset id: `S1.gex.pca` for a space,
-  `S1.gex.pca.seacells` for a membership and its metrics, `S1.gex.pca.seacells.atac` for an aggregated object, and
-  the dataset id itself for its assembled object. Joins between kinds of items use `dataset`, `dir` or the space.
+  `S1.gex.pca.seacells` for a membership and its metrics (`S1.gex.gex_counts.mc2` for one built on the counts),
+  `S1.gex.pca.seacells.atac` for an aggregated object, and the dataset id itself for its assembled object. Joins between kinds of items use `dataset`, `dir` or the space.
 - `modality` on a `Membership` is the modality the membership was built on. `Metacells` keeps both: `basis` is the
   modality the membership came from, `modality` the one whose counts were summed.
 - A step filters the items that need it, runs, and joins its output back by `id`. Records only grow: a step added

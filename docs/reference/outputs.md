@@ -25,7 +25,8 @@ results/
 │   ├── <dataset>.embeddings.h5ad       the slim object of the folder's embeddings (none in a shared folder)
 │   ├── embeddings/ neighbors/ umap/    each run's embedding, kNN graph and UMAP as numpy files, with listings
 │   ├── obs_names.txt                   the cells, in the row order of every numpy file
-│   ├── metacells/<run>.<method>/       one folder per membership (below)
+│   ├── metacells/<run>.<method>/       one folder per membership (below); <run> is gex_counts or atac_counts
+│   │                                   for a method run on the counts
 │   └── plots/                          umap/ and tsne/: <run>.<method>.metacells.png, <run>.compare.metacells.png;
 │                                       and nf-sc-embedding's figures of the embeddings
 ├── index/                              datasets.csv, embeddings.csv, memberships.csv, metrics.csv, metacells.csv,
@@ -39,12 +40,16 @@ A multiome dataset's shared cells are two datasets in one folder, `<name>.shared
 
 ## A membership's folder
 
-`<dir>/metacells/<run>.<method>/`, for the membership `<space>.<method>` of the space `<dataset>.<run>`:
+`<dir>/metacells/<run>.<method>/`, for the membership `<space>.<method>` of the space `<dataset>.<run>`. A method
+that runs on a dataset's counts (MC2, EpiCarousel, LSMetacell, MetaQ) has the run `<modality>_counts`, `gex_counts`
+or `atac_counts`, in place of an embedding's: its folder is `<dir>/metacells/gex_counts.mc2/`, its files start with
+`<dataset>.gex_counts`, and it is measured and drawn in the dataset's first space (the first of its runs in
+`runs.csv`).
 
 | File | Content |
 |---|---|
 | `<space>.membership.csv` | `barcode,metacell`, one row per cell; an empty metacell is an unassigned cell |
-| `<space>.<method>.json` | the method's summary: sizes, parameters, versions; SEACells' convergence, iterations and timings; hierarchical metacells' groups and `below_n_min` |
+| `<space>.<method>.json` | the method's summary: sizes, unassigned cells, parameters, versions, `runtime_s` and `peak_rss_mb` (most methods); SEACells' convergence, iterations and timings; hierarchical metacells' groups and `below_n_min`; SuperCell's graph and approximation; MC2's excluded cells and outliers; EpiCarousel's chunks; LSMetacell's library sizes; MetaQ's training |
 | `<space>.<method>.evaluate.csv` | one row per metacell: `metacell`, `n_cells`, `compactness`, `separation`, and with labels `label`, `purity` |
 | `<space>.<method>.evaluate.json` | coverage, sizes and the medians of the metrics |
 | `<space>.<method>.<modality>.aggregate.h5ad` | metacells × features of each dataset of the folder: the summed counts in `X` (float32, sparse CSR for sparse counts), more `--aggregate_funcs` as layers, `n_cells` and the carried labels in `obs`, the features' annotation in `var` |

@@ -51,6 +51,11 @@ The `metadata` CSV of a row serves both modalities, so both objects carry the la
 Each membership is summed over both modalities either way. With `all`, a folder has four aggregates per method: the
 gex-built metacells as genes and as peaks, and the atac-built ones as both.
 
+The counts methods follow the same choice, each on the modalities it takes. EpiCarousel needs `atac` or `all` to run on
+a multiome dataset, and MC2 and LSMetacell need `gex` or `all`. MetaQ under `all` trains on each modality apart,
+giving `gex_counts.metaq` and `atac_counts.metaq`. MetaQ's own paired mode, which trains on both modalities at once, is
+not in the pipeline.
+
 ## Each modality on its own cells
 
 `--multiome_mode independent` embeds each modality on all of its own cells, in `S1/gex/` and `S1/atac/`. The cells

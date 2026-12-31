@@ -22,7 +22,8 @@ samplesheet + runs sheet                 (or an embeddings sheet)
 datasets ──► runs: embeddings, kNN graphs, UMAPs        one folder per dataset (or per multiome dataset)
    │
    ▼  STEP 1  spaces          one per dataset and run: an embedding the methods can run on
-   ▼  STEP 2  memberships     each method on each space of --membership_modality: barcode,metacell
+   ▼  STEP 2  memberships     each embedding method on each space of --membership_modality, each counts method on
+   │                          each dataset of it: barcode,metacell
    ▼  STEP 3  evaluation      each membership measured in its space;  figures: each space's memberships on its UMAP
    ▼  STEP 4  aggregation     each membership summed over the counts of every dataset of its folder
    ▼  STEP 5  assembly        each dataset's object: counts, embeddings, one obs column per membership
@@ -56,6 +57,11 @@ A method on a space writes a **membership**, `<space>.<method>` (`S1.gex.pca.sea
 one row per cell, with an empty metacell for a cell the method left out, and a JSON summary. Every method writes the
 same table, so everything after it works the same whichever method made it. Methods run per space: two methods on two
 embeddings make four memberships.
+
+MC2, EpiCarousel, LSMetacell and MetaQ build their own representation from the counts, so they run once per dataset
+instead, on its counts object, as if on a space named after the counts: `<dataset>.<modality>_counts.<method>`
+(`S1.gex.gex_counts.mc2`). Each takes only the modalities it handles (MC2 and LSMetacell gex, EpiCarousel atac, MetaQ
+both). Their memberships are measured and drawn in the dataset's first space, beside the other methods'.
 
 Next to each membership:
 
