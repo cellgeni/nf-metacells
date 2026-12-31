@@ -3,7 +3,9 @@
     python3 collect_figures.py <outdir> <docs>
 
 For every embedding in <outdir>/index/plots.csv (pca, lsi), the pipeline's UMAP figures (placed by --plot_placement
-knn, the default) go to <docs>/assets/pbmc10k/<run>.<method>.knn.png and <run>.compare.knn.png. The same memberships
+knn, the default) go to <docs>/assets/pbmc10k/<run>.<method>.knn.png and <run>.compare.knn.png. An embedding's
+methods are those that ran on it and those that ran on its dataset's counts (run gex_counts or atac_counts), which the
+pipeline measures and draws in the dataset's first space (runs.csv order), as here. The same memberships
 are drawn again with the other placements, mean and transform, by the pipeline's own plot script (METACELLS_PLOT's,
 with its arguments), into <run>.<method>.<placement>.png and <run>.compare.<placement>.png. The pipeline's t-SNE is
 computed inside its figure task and not kept, so the t-SNE figures (knn and mean, into
@@ -13,8 +15,11 @@ same arguments; the pipeline's t-SNE figures must exist.
 <docs>/_data/pbmc10k.json gets the numbers the method pages read as site.data.pbmc10k:
   n_obs, label_key, labels      the cells and their CellTypist labels
   runs.<run>                    modality, key, n_dims, figures.<placement>.<method|compare>,
-                                methods.<method>: metacells, sizes, coverage, metric medians, device, runtime
-                                (from the trace), iterations and convergence (SEACells), below_n_min (hmetacells),
+                                methods.<method>: run (the embedding's, or <modality>_counts), metacells, sizes,
+                                coverage, unassigned, metric medians, device, runtime (from the trace), iterations
+                                and convergence (SEACells), below_n_min (hmetacells), approx (SuperCell), outliers
+                                and excluded cells (MC2), chunks (EpiCarousel), singletons (LSMetacell), epochs
+                                (MetaQ),
                                 placement.<method>.<placement>: on_own (share of metacells whose nearest cell is
                                 one of their own) and median_gap (UMAP distance to the nearest own cell),
                                 plot_runtime_s.<layout> (the figure task), tsne.figures.<placement>.<method|compare>
@@ -38,10 +43,16 @@ TSNE_PLACEMENTS = ("knn", "mean")
 BIN = Path(__file__).resolve().parents[3] / "modules/cellgeni/metacells/plot/resources/usr/bin"
 PLOT = BIN / "metacells_plot.py"
 PLOT_ARGS = ["--labels", LABELS, "--seed", "0"]  # METACELLS_PLOT's ext.args with pbmc10k.config's params
+PROCESSES = {"seacells": "SEACELLS", "hmetacells": "HMETACELLS", "supercell": "SUPERCELL", "mc2": "MC2",
+             "epicarousel": "EPICAROUSEL", "lsmetacell": "LSMETACELL", "metaq": "METAQ"}
 
 
 def rows_of(outdir: Path, name: str) -> list[dict]:
-    with open(outdir / "index" / name, newline="") as handle:
+    return rows_of_top(outdir, f"index/{name}")
+
+
+def rows_of_top(outdir: Path, name: str) -> list[dict]:
+    with open(outdir / name, newline="") as handle:
         return list(csv.DictReader(handle))
 
 
@@ -131,6 +142,15 @@ def main(outdir: Path, docs: Path) -> None:
     metrics = {r["id"]: r for r in rows_of(outdir, "metrics.csv")}
     datasets = rows_of(outdir, "datasets.csv")
     trace = runtimes(outdir)
+    order = [r["run"] for r in rows_of_top(outdir, "runs.csv")]
+
+    def space_of(m: dict) -> str:
+        """The space a membership is drawn in: its own, or for a counts membership its dataset's first."""
+        if not m["run"].endswith("_counts"):
+            return f"{m['dataset']}.{m['run']}"
+        own = [e for e in embeddings.values() if e["dataset"] == m["dataset"]]
+        first = min(own, key=lambda e: (order.index(e["run"]) if e["run"] in order else len(order), e["run"]))
+        return first["id"]
 
     gex = next(d for d in datasets if d["modality"] == "gex")
     obs = ad.read_h5ad(gex["adata"], backed="r").obs
@@ -143,7 +163,7 @@ def main(outdir: Path, docs: Path) -> None:
         space_id = f"{plot['dataset']}.{plot['run']}"
         space = embeddings[space_id]
         run = plot["run"]
-        mine = sorted((m for m in memberships if f"{m['dataset']}.{m['run']}" == space_id), key=lambda m: m["method"])
+        mine = sorted((m for m in memberships if space_of(m) == space_id), key=lambda m: m["method"])
         methods = [m["method"] for m in mine]
         folder = outdir / plot["dir"] / "plots" / "umap"
         figures = {"knn": {}}
@@ -179,26 +199,39 @@ def main(outdir: Path, docs: Path) -> None:
         entry["n_dims"] = int(embedding.shape[1])
         tables = {}
         for m in mine:
-            run_id = f"{space_id}.{m['method']}"
+            run_id = m["id"]
+            task = run_id.rsplit(".", 1)[0]  # the method task's id: the space, or <dataset>.<modality>_counts
             folder_m = Path(metrics[run_id]["metrics"]).parent
             evaluation = json.loads((folder_m / f"{run_id}.evaluate.json").read_text())
             summary = json.loads((folder_m / f"{run_id}.json").read_text())
-            process = {"seacells": "SEACELLS", "hmetacells": "HMETACELLS"}[m["method"]]
             numbers_m = {
+                "run": m["run"],
                 "n_metacells": evaluation["n_metacells"],
                 "size": evaluation["metacell_size"],
                 "coverage": evaluation["coverage"],
+                "unassigned": summary.get("unassigned"),
                 "compactness": evaluation["median"].get("compactness"),
                 "separation": evaluation["median"].get("separation"),
                 "purity": evaluation["median"].get("purity"),
                 "device": "gpu" if summary.get("gpu") else "cpu",
-                "runtime_s": trace.get(f"METACELLS:{process} ({space_id})"),
+                "runtime_s": trace.get(f"METACELLS:{PROCESSES[m['method']]} ({task})"),
             }
             if m["method"] == "seacells":
                 numbers_m.update(iterations=summary.get("n_iterations"), converged=summary.get("converged"))
-            else:
+            elif m["method"] == "hmetacells":
                 numbers_m.update(below_n_min=summary.get("below_n_min"), n_min=summary.get("n_min"),
                                  n_max=summary.get("n_max"), hierarchy=summary.get("hierarchy"))
+            elif m["method"] == "supercell":
+                numbers_m.update(approx=summary.get("approx"), requested=summary.get("requested_metacells"))
+            elif m["method"] == "mc2":
+                numbers_m.update(outliers=summary.get("outliers"), excluded=summary.get("excluded_cells"))
+            elif m["method"] == "epicarousel":
+                numbers_m.update(chunks=(summary.get("chunks") or {}).get("n"),
+                                 requested=summary.get("requested_metacells"))
+            elif m["method"] == "lsmetacell":
+                numbers_m.update(singletons=summary.get("singletons"), groups=summary.get("n_groups"))
+            elif m["method"] == "metaq":
+                numbers_m.update(epochs=summary.get("epochs"), early_stopped=summary.get("early_stopped"))
             entry["methods"][m["method"]] = numbers_m
             tables[m["method"]] = mp.read_membership(m["membership"], data.obs_names)
         entry["placement"] = placement_stats(embedding, coords, tables)
